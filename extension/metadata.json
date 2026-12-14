@@ -1,7 +1,15 @@
 {
   "uuid": "monitor-bar@hexarevenant.github.io",
   "name": "Monitor de la barra",
-  "description": "CPU, RAM, GPU, VRAM, temperaturas y red en la barra superior, siempre visibles.",
-  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "description": "CPU, temperaturas, RAM, GPU y VRAM en la barra superior, siempre visibles.",
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ],
   "version": 1
 }

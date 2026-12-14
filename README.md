@@ -1,0 +1,133 @@
+# monitor-bar
+
+CPU, temperaturas, RAM, GPU y VRAM **arriba a la izquierda de la barra
+superior**, siempre visibles, en una sola línea:
+
+```
+󰍛 7%   57/38   32.9/61G   19% 2.7/16G
+```
+
+Los iconos son de Nerd Fonts y se dibujan con **Hack Nerd Font**.
+
+## Qué mide y de dónde sale
+
+| Dato | Origen |
+| --- | --- |
+| CPU % | `/proc/stat`, delta de la línea global entre dos muestras |
+| RAM usada / total | `/proc/meminfo`: total − disponible |
+| GPU % y VRAM | `nvidia-smi --query-gpu=...` (utilización, memoria usada y total) |
+| Temperaturas (CPU/GPU) | `hwmon` (`coretemp` y compañía) y `nvidia-smi` |
+| Red bajada / subida | `/proc/net/dev`, suma de las interfaces sin loopback |
+
+Sin daemon ni servicio: el shell muestrea cada 2 segundos mientras la extensión
+está activa. `nvidia-smi` corre en segundo plano y, si la consulta anterior
+todavía está en vuelo, se reusa la última lectura.
+
+Una placa sin `nvidia-smi` o un sensor ausente no rompen nada: ese segmento
+desaparece de la línea.
+
+## Por qué una extensión
+
+La barra superior se dibuja dentro del proceso `gnome-shell`. No hay clave de
+`gsettings` ni método de D-Bus para poner un indicador: la única vía es código
+cargado en el shell.
+
+## Dos formas de verlo
+
+| Forma | Dónde se ve | ¿Pide reiniciar? |
+| --- | --- | --- |
+| **Aplicación** (`monitor-bar-app`) | Ventana chica flotante, siempre arriba | **No**: se abre al instante |
+| **Extensión** (uuid `monitor-bar@…`) | Arriba a la derecha, en la barra | Sí, una vez: el shell escanea su directorio al iniciar sesión |
+
+Una app no puede escribir en la barra de GNOME: en Wayland el único canal en
+caliente es el indicador de bandeja, y ese solo dibuja un ícono de 16 px (el
+`XAyatanaLabel` que expone `ubuntu-appindicators` no se dibuja en el panel, y
+`AyatanaAppIndicator3` no está instalada). Por eso la app es una ventana y la
+barra es una extensión.
+
+```bash
+monitor-bar-app            # la ventana
+monitor-bar-app --once     # imprime una línea y sale
+```
+
+La app y la extensión comparten `extension/lib/metrics.js` y `system.js`: mismo
+parseo, mismo formato, mismos tests.
+
+## Instalación
+
+```bash
+./install.sh
+```
+
+Deja la extensión enlazada en `~/.local/share/gnome-shell/extensions/monitor-bar@hexarevenant.github.io`
+y la habilita. GNOME lee ese directorio al iniciar la sesión, así que la barra
+aparece al **cerrar y volver a entrar**. En Wayland no se puede reiniciar el
+shell en caliente: es el compositor, no hay `Alt+F2 r`, y `org.gnome.Shell.Eval`
+está cerrado a clientes externos (devuelve `false`). Instalar la extensión con
+`gnome-extensions install` tampoco la carga en la sesión abierta: el listado del
+shell se arma al iniciar sesión y no se reescanea.
+
+> **Cuidado:** no corras `gnome-extensions install --force` sobre este uuid
+> mientras el camino sea el enlace al repo. El instalador de GNOME borra el
+> contenido *siguiendo el symlink* y vacía `extension/`. `install.sh` ya
+> reemplaza una copia real por el enlace, pero la herramienta oficial no sabe de
+> symlinks.
+
+Si falta la fuente, el instalador avisa: los iconos se verían como cuadraditos
+(el texto y los números se leen igual).
+
+## Ver sin reiniciar sesión
+
+```bash
+./test/carga.sh                 # carga real en un shell headless aparte
+```
+
+Levanta un `gnome-shell --headless` en su propio bus, habilita la extensión y
+reporta el estado: `ACTIVE` es lo esperado, `ERROR` viene con el `JS ERROR` en
+`/tmp/monitor-bar-carga.log`. No toca la sesión abierta. Sirve porque el código
+del lado del shell no se puede ejecutar fuera del shell, y el sintaxis-check no
+ve errores como una subclase de `PanelMenu.Button` sin `GObject.registerClass`.
+
+Y para ver los datos sin reiniciar sesión:
+
+```bash
+gjs -m tools/live.js --once   # una muestra estabilizada, con la línea exacta
+gjs -m tools/live.js          # la línea cada 2 s, Ctrl-C para salir
+```
+
+Usa los mismos módulos que la extensión, así que si ahí sale bien, en la barra
+también.
+
+## Costo
+
+Los archivos de `/proc` y `hwmon` son lecturas de kernel sin costo medible.
+`nvidia-smi` es un proceso aparte: ~30 ms de CPU por muestra, o sea ~1,5 % de un
+hilo cada 2 segundos. Si la consulta anterior sigue en vuelo, se reusa la última
+lectura en vez de encolar otra.
+
+## Iconos
+
+Los seis glifos están verificados contra `HackNerdFont-Regular.ttf` (cobertura de
+codepoint) y renderizados con `pango-view`, el mismo motor de dibujo del shell:
+
+| Segmento | Codepoint | Nerd Font |
+| --- | --- | --- |
+| CPU | `U+F2DB` | `nf-fa-microchip` |
+| RAM | `U+F1C0` | `nf-fa-database` |
+| GPU | `U+F26C` | `nf-fa-tv` |
+| Temperaturas | `U+F2C9` | `nf-fa-thermometer_half` |
+| Bajada | `U+F019` | `nf-fa-download` |
+| Subida | `U+F093` | `nf-fa-upload` |
+
+`nf-fa-memory` (`U+F538`) no viene en este build de la fuente, por eso RAM usa el
+icono de base de datos.
+
+## Tests
+
+```bash
+gjs -m test/metrics.test.js
+```
+
+Cubre los parsers con muestras sintéticas (incluido contador de CPU e interfaz
+de red que se reinician), el formato de la línea, los iconos y una lectura real
+de `/proc` y `hwmon` en esta máquina.

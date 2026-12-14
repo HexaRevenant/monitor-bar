@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Medidor
+Comment=CPU, RAM, GPU, VRAM, temperaturas y red
+Exec=@EXEC@
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;

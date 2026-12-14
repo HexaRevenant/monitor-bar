@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Lanzador del medidor como aplicación (ventana flotante).
+# La ruta se fija al instalar: el lanzador vive en ~/.local/bin y el código en el repo.
+exec gjs -m "@APP@" "$@"

@@ -11,7 +11,8 @@
 set -euo pipefail
 
 readonly UUID="monitor-bar@hexarevenant.github.io"
-readonly OUT="${1:-/tmp/${UUID}.shell-extension.zip}"
+readonly DEST="${XDG_DOWNLOAD_DIR:-$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Descargas")}"
+readonly OUT="${1:-${DEST}/${UUID}.shell-extension.zip}"
 
 cd -- "$(dirname -- "$0")/.."
 
@@ -34,6 +35,7 @@ with open(path, "w", encoding="utf-8") as handle:
     handle.write("\n")
 PY
 
+mkdir -p -- "$(dirname -- "$OUT")"
 rm -f -- "$OUT"
 (cd "$stage" && zip -qr "$OUT" .)
 

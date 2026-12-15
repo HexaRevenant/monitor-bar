@@ -1,0 +1,21 @@
+/* Aspecto de la barra. GNOME carga este archivo al activar la extensión y la
+ * extensión lo vuelve a cargar cada vez que lo guardás, así que el espaciado,
+ * el color del separador y la tipografía se ajustan sin cerrar sesión.
+ *
+ * Lo que NO se recarga es el JavaScript (regla del shell desde GNOME 45): si
+ * cambiás extension.js o los módulos de lib/, eso sí pide volver a entrar.
+ *
+ * El aire entre indicadores vive en el padding del separador: cada lado suma
+ * al hueco. Con 10px por lado, entre grupos quedan ~24px; el hueco interno
+ * (icono ↔ valor) es el espacio de la cadena y no se toca acá.
+ */
+
+.monitor-bar-group {
+    font-size: 11px;
+}
+
+.monitor-bar-separator {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.35);
+    padding: 0 10px;
+}

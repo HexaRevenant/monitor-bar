@@ -11,10 +11,15 @@ export const ICONS = {
     cpu: '\uf2db',  // nf-fa-microchip
     ram: '\uf1c0',  // nf-fa-database
     gpu: '\uf26c',  // nf-fa-tv
+    vram: '\uf233', // nf-fa-server: propio, para no leerse como la RAM otra vez
     temp: '\uf2c9', // nf-fa-thermometer_half
     down: '\uf019', // nf-fa-download
     up: '\uf093',   // nf-fa-upload
 };
+
+/** Separador entre grupos. La extensión dibuja uno tenue por su cuenta; en
+ *  texto plano queda este carácter. */
+export const SEPARATOR = '\u2502';
 
 const GIB = 1024 ** 3;
 
@@ -163,33 +168,46 @@ export function formatMemory(used, total) {
     return `${(clamped / GIB).toFixed(1)}/${Math.round(total / GIB)}G`;
 }
 
-/** La línea completa de la barra, en el orden pedido:
- *  CPU, temperatura de CPU, RAM, GPU, temperatura de GPU y VRAM. */
-export function formatLine(sample) {
+/** Los grupos de la barra, en el orden pedido: CPU, temperatura de CPU, RAM,
+ *  GPU, temperatura de GPU y VRAM.
+ *
+ *  Cada grupo es «icono valor» con un solo espacio: la extensión le da un
+ *  label propio a cada uno y separa los grupos con margen, así el hueco entre
+ *  indicadores no depende de contar espacios en la misma cadena.
+ *
+ *  La GPU es la excepción: el glifo del monitor desborda su celda una celda
+ *  entera hacia la derecha y con un solo espacio quedaba pegado al número,
+ *  así que lleva dos. */
+export function formatGroups(sample) {
     const source = sample ?? {};
     const gpu = source.gpu ?? null;
-    const parts = [];
+    const groups = [];
 
     if (Number.isFinite(source.cpu))
-        parts.push(`${ICONS.cpu} ${Math.round(source.cpu)}%`);
+        groups.push(`${ICONS.cpu} ${Math.round(source.cpu)}%`);
 
     if (Number.isFinite(source.cpuTemp))
-        parts.push(`${ICONS.temp} ${source.cpuTemp}°`);
+        groups.push(`${ICONS.temp} ${source.cpuTemp}°`);
 
     const memory = source.memory ? formatMemory(source.memory.used, source.memory.total) : null;
     if (memory)
-        parts.push(`${ICONS.ram} ${memory}`);
+        groups.push(`${ICONS.ram} ${memory}`);
 
     if (gpu && Number.isFinite(gpu.util))
-        parts.push(`${ICONS.gpu} ${Math.round(gpu.util)}%`);
+        groups.push(`${ICONS.gpu}  ${Math.round(gpu.util)}%`);
 
     if (gpu && Number.isFinite(gpu.temp))
-        parts.push(`${ICONS.temp} ${gpu.temp}°`);
+        groups.push(`${ICONS.temp} ${gpu.temp}°`);
 
     const vram = gpu && gpu.vramUsed !== null && gpu.vramTotal
         ? formatMemory(gpu.vramUsed, gpu.vramTotal) : null;
     if (vram)
-        parts.push(vram);
+        groups.push(`${ICONS.vram} ${vram}`);
 
-    return parts.join(' ');
+    return groups;
+}
+
+/** La línea completa en texto plano: los grupos unidos por │. */
+export function formatLine(sample) {
+    return formatGroups(sample).join(` ${SEPARATOR} `);
 }

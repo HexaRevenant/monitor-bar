@@ -80,6 +80,7 @@ Si falta la fuente, el instalador avisa: los iconos se verían como cuadraditos
 
 ```bash
 ./test/carga.sh                 # carga real en un shell headless aparte
+./test/dev.sh                   # carga + medidas del layout, en un comando
 ```
 
 Levanta un `gnome-shell --headless` en su propio bus, habilita la extensión y
@@ -115,17 +116,56 @@ codepoint) y renderizados con `pango-view`, el mismo motor de dibujo del shell:
 | CPU | `U+F2DB` | `nf-fa-microchip` |
 | RAM | `U+F1C0` | `nf-fa-database` |
 | GPU | `U+F26C` | `nf-fa-tv` |
+| VRAM | `U+F233` | `nf-fa-server` |
 | Temperaturas | `U+F2C9` | `nf-fa-thermometer_half` |
 | Bajada | `U+F019` | `nf-fa-download` |
 | Subida | `U+F093` | `nf-fa-upload` |
 
 `nf-fa-memory` (`U+F538`) no viene en este build de la fuente, por eso RAM usa el
-icono de base de datos.
+icono de base de datos. El glifo del monitor (GPU) desborda su celda hacia la
+derecha, por eso ese grupo lleva dos espacios antes del valor.
+
+## Ajustar el aspecto sin cerrar sesión
+
+El tamaño de fuente, el color del separador y el aire entre indicadores viven en
+`extension/stylesheet.css`. La extensión vigila ese archivo y lo vuelve a cargar
+al guardarlo, así que el cambio aparece en la barra al instante:
+
+```css
+.monitor-bar-separator {
+    padding: 0 10px;   /* cada lado suma: 10px son ~24px entre grupos */
+}
+```
+
+Cada indicador es su propio `St.Label` y entre medio va ese separador tenue: el
+hueco no depende de contar espacios en una cadena.
+
+Lo que **no** se recarga es el JavaScript. Desde GNOME 45 el shell importa los
+módulos de una extensión una sola vez por sesión (`// Extensions can only be
+imported once`, en `js/ui/extensionSystem.js`) y, si encuentra otra versión,
+avisa «You need to log out for changes to take effect». Tocar `extension.js` o
+algo de `extension/lib/` sí pide volver a entrar a la sesión; `install.sh` no lo
+resuelve, porque lo instalado es un symlink al repo y `gnome-extensions
+disable/enable` reusa el módulo cacheado.
+
+Para probar sin tocar la sesión abierta:
+
+```bash
+./test/dev.sh     # carga en shell headless + medidas reales del layout
+```
+
+Una ventana aparte no es posible en GNOME 51: mutter no puede tomar la sesión
+para un shell anidado (`Failed to setup: … EBUSY`), y `test/panel.sh` lo detecta
+y lo dice en vez de dejar una ventana vacía. Las medidas del headless son el
+reemplazo: dicen cuánto ocupa cada grupo y cada separador, sin abrir nada.
 
 ## Tests
 
 ```bash
 gjs -m test/metrics.test.js
+gjs -m test/stylesheet.test.js   # sintaxis del CSS y clases que usa la barra
+./test/vivo.sh                  # la recarga en caliente, medida en un shell real
+./test/carga.sh                 # la extensión carga sin errores en un shell headless
 ```
 
 Cubre los parsers con muestras sintéticas (incluido contador de CPU e interfaz

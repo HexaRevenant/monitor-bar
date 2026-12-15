@@ -109,20 +109,39 @@ equal('icono GPU de Hack Nerd Font', ICONS.gpu.codePointAt(0), 0xf26c);
 equal('icono de temperatura de Hack Nerd Font', ICONS.temp.codePointAt(0), 0xf2c9);
 equal('icono de bajada de Hack Nerd Font', ICONS.down.codePointAt(0), 0xf019);
 equal('icono de subida de Hack Nerd Font', ICONS.up.codePointAt(0), 0xf093);
+// VRAM con el mismo glifo que RAM se lee como la RAM otra vez.
+equal('icono de VRAM propio, distinto del de RAM', ICONS.vram.codePointAt(0), 0xf233);
 
-const line = metrics.formatLine({
+const sample = {
     cpu: 25,
     memory: {used: 39936000000, total: 64000000 * 1024},
     gpu: {util: 20, vramUsed: 2745 * 1024 * 1024, vramTotal: 16376 * 1024 * 1024, temp: 40},
     cpuTemp: 65,
-});
-equal('la línea de la barra: CPU, temperatura, RAM, GPU, temperatura, VRAM',
-    line,
-    '\uf2db 25% \uf2c9 65° \uf1c0 37.2/61G \uf26c 20% \uf2c9 40° 2.7/16G');
+};
+
+// --- Grupos de la barra ----------------------------------------------------
+// La barra dibuja un label por grupo: así icono y valor quedan pegados entre
+// sí y separados del grupo siguiente, en vez de competir con un único espacio.
+equal('los grupos en orden: CPU, temperatura, RAM, GPU, temperatura, VRAM',
+    JSON.stringify(metrics.formatGroups(sample)),
+    JSON.stringify([
+        '\uf2db 25%', '\uf2c9 65°', '\uf1c0 37.2/61G',
+        '\uf26c  20%', '\uf2c9 40°', '\uf233 2.7/16G',
+    ]));
+equal('sin GPU quedan tres grupos: CPU, temperatura y RAM',
+    JSON.stringify(metrics.formatGroups({
+        cpu: 7, cpuTemp: 58, memory: {used: 8589934592, total: 17179869184},
+    })),
+    JSON.stringify(['\uf2db 7%', '\uf2c9 58°', '\uf1c0 8.0/16G']));
+equal('sin ningún dato no hay grupos', JSON.stringify(metrics.formatGroups({})), '[]');
+
+equal('la línea de texto separa los grupos con │',
+    metrics.formatLine(sample),
+    '\uf2db 25% \u2502 \uf2c9 65° \u2502 \uf1c0 37.2/61G \u2502 \uf26c  20% \u2502 \uf2c9 40° \u2502 \uf233 2.7/16G');
 
 equal('sin GPU ni temperatura no deja huecos',
     metrics.formatLine({cpu: 7, memory: {used: 8589934592, total: 17179869184}}),
-    '\uf2db 7% \uf1c0 8.0/16G');
+    '\uf2db 7% \u2502 \uf1c0 8.0/16G');
 equal('sin ningún dato la línea queda vacía', metrics.formatLine({}), '');
 equal('no rompe con entradas nulas', metrics.formatLine({cpu: null, memory: null, gpu: null, cpuTemp: null, net: null}), '');
 

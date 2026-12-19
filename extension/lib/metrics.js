@@ -170,8 +170,8 @@ export function formatMemory(used, total) {
 /** Los grupos de la barra, en el orden pedido: CPU, temperatura de CPU, RAM,
  *  GPU, temperatura de GPU y VRAM.
  *
- *  Cada grupo viaja con el icono y el valor separados: la extensión dibuja un
- *  label para cada uno y el hueco lo fija el spacing del CSS. Así el aire no
+ *  Cada grupo viaja con icono, texto y valor separados: la extensión dibuja un
+ *  label para cada uno y el hueco lo fija el padding del CSS. Así el aire no
  *  depende del espacio de la fuente ni de si el glifo desborda su celda. */
 export function formatGroups(sample) {
     const source = sample ?? {};
@@ -179,32 +179,32 @@ export function formatGroups(sample) {
     const groups = [];
 
     if (Number.isFinite(source.cpu))
-        groups.push({icon: ICONS.cpu, value: `${Math.round(source.cpu)}%`});
+        groups.push({icon: ICONS.cpu, label: 'CPU', value: `${Math.round(source.cpu)}%`});
 
     if (Number.isFinite(source.cpuTemp))
-        groups.push({icon: ICONS.temp, value: `${source.cpuTemp}°`});
+        groups.push({icon: ICONS.temp, label: 'CPU', value: `${source.cpuTemp}°`});
 
     const memory = source.memory ? formatMemory(source.memory.used, source.memory.total) : null;
     if (memory)
-        groups.push({icon: ICONS.ram, value: memory});
+        groups.push({icon: ICONS.ram, label: 'RAM', value: memory});
 
     if (gpu && Number.isFinite(gpu.util))
-        groups.push({icon: ICONS.gpu, value: `${Math.round(gpu.util)}%`});
+        groups.push({icon: ICONS.gpu, label: 'VGA', value: `${Math.round(gpu.util)}%`});
 
     if (gpu && Number.isFinite(gpu.temp))
-        groups.push({icon: ICONS.temp, value: `${gpu.temp}°`});
+        groups.push({icon: ICONS.temp, label: 'VGA', value: `${gpu.temp}°`});
 
     const vram = gpu && gpu.vramUsed !== null && gpu.vramTotal
         ? formatMemory(gpu.vramUsed, gpu.vramTotal) : null;
     if (vram)
-        groups.push({icon: ICONS.vram, value: vram});
+        groups.push({icon: ICONS.vram, label: 'VRAM', value: vram});
 
     return groups;
 }
 
-/** La línea completa en texto plano: icono, valor y grupos unidos por │. */
+/** La línea completa en texto plano: icono, texto, valor y grupos unidos por │. */
 export function formatLine(sample) {
     return formatGroups(sample)
-        .map(group => `${group.icon} ${group.value}`)
+        .map(group => `${group.icon} ${group.label} ${group.value}`)
         .join(` ${SEPARATOR} `);
 }

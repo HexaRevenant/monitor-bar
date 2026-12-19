@@ -5,7 +5,7 @@
  * Lo que NO se recarga es el JavaScript (regla del shell desde GNOME 45): si
  * cambiás extension.js o los módulos de lib/, eso sí pide volver a entrar.
  *
- * El aire icono↔valor es el padding derecho del icono: el icono y el valor son
+ * El aire icono↔texto↔valor es el padding derecho del icono y del texto: son
  * labels separados, así que el hueco no depende de contar espacios ni del
  * ancho del glifo. No se usa `spacing` en el grupo porque St 51 no lo aplica
  * como propiedad CSS a un St.BoxLayout. El aire entre grupos vive en el
@@ -17,10 +17,14 @@
     font-size: 11px;
 }
 
-.monitor-bar-icon {
-    font-family: "Symbols Nerd Font";
+.monitor-bar-icon,
+.monitor-bar-label {
     font-size: 11px;
     padding-right: 4px;
+}
+
+.monitor-bar-icon {
+    font-family: "Symbols Nerd Font";
 }
 
 .monitor-bar-value,

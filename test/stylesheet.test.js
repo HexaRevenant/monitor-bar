@@ -71,13 +71,15 @@ check('indicator.js usa clases del prefijo monitor-bar', classes.length >= 2,
 for (const name of [...new Set(classes)])
     check(`stylesheet.css define .${name}`, css.includes(`.${name}`));
 
-for (const name of ['monitor-bar-icon', 'monitor-bar-value'])
+for (const name of ['monitor-bar-icon', 'monitor-bar-label', 'monitor-bar-value'])
     check(`stylesheet.css define .${name}`, css.includes(`.${name}`));
 
 // El hueco icono↔valor no puede depender de un espacio de texto ni de `spacing`
 // (St 51 no aplica `spacing` CSS a St.BoxLayout): va como padding del icono.
-check('stylesheet.css separa icono y valor con padding del icono',
-    /\.monitor-bar-icon\s*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
+check('stylesheet.css separa icono y texto con padding del icono',
+    /\.monitor-bar-icon[^}]*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
+check('stylesheet.css separa texto y valor con padding del texto',
+    /\.monitor-bar-label[^}]*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
 check('stylesheet.css dibuja los iconos con Symbols Nerd Font',
     /\.monitor-bar-icon\s*\{[^}]*font-family:\s*"?Symbols Nerd Font"?/s.test(css));
 

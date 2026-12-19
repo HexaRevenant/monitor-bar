@@ -4,11 +4,11 @@ CPU, temperaturas, RAM, GPU y VRAM **arriba a la izquierda de la barra
 superior**, siempre visibles, en una sola línea:
 
 ```
- 7% │  57° │  32.9/61G │  19% │  38° │  2.7/16G
+ CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G
 ```
 
-Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; los
-valores usan la fuente del panel.
+Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; el texto
+(`CPU`, `RAM`, `VGA`, `VRAM`) y los valores usan la fuente del panel.
 
 ## Qué mide y de dónde sale
 
@@ -126,10 +126,11 @@ panel.
 
 `nf-fa-memory` (`U+F538`) no viene en este build de la fuente, por eso RAM usa el
 icono de base de datos. Cada indicador es un `St.BoxLayout` con un label para el
-icono y otro para el valor: el hueco lo fija el `padding-right` del icono en el
-CSS, así que no depende de contar espacios ni de que un glifo desborde su celda.
-St 51 no aplica `spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese
-aire va como padding.
+icono, otro para el texto (`CPU`, `RAM`, `VGA`, `VRAM`) y otro para el valor:
+el hueco lo fija el `padding-right` del icono y del texto en el CSS, así que no
+depende de contar espacios ni de que un glifo desborde su celda. St 51 no aplica
+`spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese aire va como
+padding.
 
 ## Ajustar el aspecto sin cerrar sesión
 
@@ -139,8 +140,9 @@ de las columnas de valor y el aire entre indicadores viven en
 al guardarlo, así que el cambio aparece en la barra al instante:
 
 ```css
-.monitor-bar-icon {
-    padding-right: 4px;  /* hueco icono↔valor */
+.monitor-bar-icon,
+.monitor-bar-label {
+    padding-right: 4px;  /* huecos icono↔texto↔valor */
 }
 
 .monitor-bar-separator {
@@ -161,8 +163,8 @@ desde JavaScript y reiniciar sesión, lo que rompería la recarga en vivo. Todo
 el aspecto vive en el CSS y se recarga en vivo, sin cerrar sesión.
 
 Cada indicador es un `St.BoxLayout` con un label para el icono (`Symbols Nerd
-Font`) y otro para el valor (la fuente del panel); entre grupos va el separador
-tenue. El hueco no depende de contar espacios en una cadena ni del ancho del
+Font`), otro para el texto y otro para el valor (la fuente del panel); entre
+grupos va el separador tenue. El hueco no depende de contar espacios en una cadena ni del ancho del
 glifo.
 
 Lo que **no** se recarga es el JavaScript. Desde GNOME 45 el shell importa los

@@ -120,40 +120,41 @@ const sample = {
 };
 
 // --- Grupos de la barra ----------------------------------------------------
-// Cada grupo viaja como icono y valor por separado: la barra le da un label a
-// cada uno y el hueco lo pone el spacing del CSS, no un espacio de la cadena.
+// Cada grupo viaja como icono, texto y valor por separado: la barra le da un
+// label a cada uno y el hueco lo pone el padding del CSS, no un espacio de la
+// cadena.
 const fullGroups = [
-    {icon: ICONS.cpu, value: '25%'},
-    {icon: ICONS.temp, value: '65°'},
-    {icon: ICONS.ram, value: '37.2/61G'},
-    {icon: ICONS.gpu, value: '20%'},
-    {icon: ICONS.temp, value: '40°'},
-    {icon: ICONS.vram, value: '2.7/16G'},
+    {icon: ICONS.cpu, label: 'CPU', value: '25%'},
+    {icon: ICONS.temp, label: 'CPU', value: '65°'},
+    {icon: ICONS.ram, label: 'RAM', value: '37.2/61G'},
+    {icon: ICONS.gpu, label: 'VGA', value: '20%'},
+    {icon: ICONS.temp, label: 'VGA', value: '40°'},
+    {icon: ICONS.vram, label: 'VRAM', value: '2.7/16G'},
 ];
 equal('los grupos en orden: CPU, temperatura, RAM, GPU, temperatura, VRAM',
     JSON.stringify(metrics.formatGroups(sample)),
     JSON.stringify(fullGroups));
 equal('la GPU usa el mismo icono y valor que el resto, sin espacios dobles',
     JSON.stringify(metrics.formatGroups(sample)[3]),
-    JSON.stringify({icon: ICONS.gpu, value: '20%'}));
+    JSON.stringify({icon: ICONS.gpu, label: 'VGA', value: '20%'}));
 equal('sin GPU quedan tres grupos: CPU, temperatura y RAM',
     JSON.stringify(metrics.formatGroups({
         cpu: 7, cpuTemp: 58, memory: {used: 8589934592, total: 17179869184},
     })),
     JSON.stringify([
-        {icon: ICONS.cpu, value: '7%'},
-        {icon: ICONS.temp, value: '58°'},
-        {icon: ICONS.ram, value: '8.0/16G'},
+        {icon: ICONS.cpu, label: 'CPU', value: '7%'},
+        {icon: ICONS.temp, label: 'CPU', value: '58°'},
+        {icon: ICONS.ram, label: 'RAM', value: '8.0/16G'},
     ]));
 equal('sin ningún dato no hay grupos', JSON.stringify(metrics.formatGroups({})), '[]');
 
 equal('la línea de texto separa los grupos con │',
     metrics.formatLine(sample),
-    '\uf2db 25% \u2502 \uf2c9 65° \u2502 \uf1c0 37.2/61G \u2502 \uf26c 20% \u2502 \uf2c9 40° \u2502 \uf233 2.7/16G');
+    '\uf2db CPU 25% \u2502 \uf2c9 CPU 65° \u2502 \uf1c0 RAM 37.2/61G \u2502 \uf26c VGA 20% \u2502 \uf2c9 VGA 40° \u2502 \uf233 VRAM 2.7/16G');
 
 equal('sin GPU ni temperatura no deja huecos',
     metrics.formatLine({cpu: 7, memory: {used: 8589934592, total: 17179869184}}),
-    '\uf2db 7% \u2502 \uf1c0 8.0/16G');
+    '\uf2db CPU 7% \u2502 \uf1c0 RAM 8.0/16G');
 equal('sin ningún dato la línea queda vacía', metrics.formatLine({}), '');
 equal('no rompe con entradas nulas', metrics.formatLine({cpu: null, memory: null, gpu: null, cpuTemp: null, net: null}), '');
 

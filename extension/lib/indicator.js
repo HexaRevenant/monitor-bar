@@ -1,11 +1,12 @@
 /** El botón de la barra: un grupo por indicador, con icono y valor separados.
  *
- *  Cada grupo es un St.BoxLayout con dos labels: el icono va en «Symbols Nerd
- *  Font» (sus glifos PUA caben dentro de su avance) y el valor usa la fuente
- *  del panel. El aire entre ambos es el `padding-right` de `.monitor-bar-icon`
- *  en stylesheet.css, así no depende del espacio de la fuente ni de que un
- *  glifo se desborde hacia el número. Entre grupos va un separador tenue con
- *  su propio padding, también en el CSS.
+ *  Cada grupo es un St.BoxLayout con tres labels: el icono va en «Symbols Nerd
+ *  Font» (sus glifos PUA caben dentro de su avance), el texto nombra el dato y
+ *  el valor usa la fuente del panel. El aire entre ellos es el `padding-right`
+ *  de `.monitor-bar-icon` y `.monitor-bar-label` en stylesheet.css, así no
+ *  depende del espacio de la fuente ni de que un glifo se desborde hacia el
+ *  número. Entre grupos va un separador tenue con su propio padding, también
+ *  en el CSS.
  */
 
 import Clutter from 'gi://Clutter';
@@ -18,6 +19,7 @@ import {SEPARATOR} from './metrics.js';
 
 const GROUP_CLASS = 'monitor-bar-group';
 const ICON_CLASS = 'monitor-bar-icon';
+const LABEL_CLASS = 'monitor-bar-label';
 const VALUE_CLASS = 'monitor-bar-value';
 const SEPARATOR_CLASS = 'monitor-bar-separator';
 
@@ -35,14 +37,16 @@ class MonitorIndicator extends PanelMenu.Button {
 
         this._separators = [];
         this._icons = [];
+        this._labels = [];
         this._values = [];
     }
 
-    /** Recibe los grupos de `formatGroups` ({icon, value}). Si cambió la
+    /** Recibe los grupos de `formatGroups` ({icon, label, value}). Si cambió la
      *  cantidad, se rearman los hijos; si no, solo se reescribe lo que cambió. */
     setGroups(groups) {
         const list = (groups ?? []).filter(group =>
             group && typeof group.icon === 'string' && group.icon !== '' &&
+            typeof group.label === 'string' && group.label !== '' &&
             typeof group.value === 'string' && group.value !== '');
         if (!this._box)
             return;
@@ -68,9 +72,12 @@ class MonitorIndicator extends PanelMenu.Button {
     _write(list) {
         list.forEach((group, index) => {
             const icon = this._icons[index];
+            const label = this._labels[index];
             const value = this._values[index];
             if (icon && icon.text !== group.icon)
                 icon.text = group.icon;
+            if (label && label.text !== group.label)
+                label.text = group.label;
             if (value && value.text !== group.value)
                 value.text = group.value;
         });
@@ -82,6 +89,7 @@ class MonitorIndicator extends PanelMenu.Button {
 
         this._separators = [];
         this._icons = [];
+        this._labels = [];
         this._values = [];
 
         for (let index = 0; index < list.length; index++) {
@@ -104,16 +112,23 @@ class MonitorIndicator extends PanelMenu.Button {
                 style_class: ICON_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
+            const label = new St.Label({
+                text: list[index].label,
+                style_class: LABEL_CLASS,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
             const value = new St.Label({
                 text: list[index].value,
                 style_class: VALUE_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
             group.add_child(icon);
+            group.add_child(label);
             group.add_child(value);
             this._box.add_child(group);
 
             this._icons.push(icon);
+            this._labels.push(label);
             this._values.push(value);
         }
     }
@@ -123,6 +138,7 @@ class MonitorIndicator extends PanelMenu.Button {
         this._last = null;
         this._separators = [];
         this._icons = [];
+        this._labels = [];
         this._values = [];
         super.destroy();
     }

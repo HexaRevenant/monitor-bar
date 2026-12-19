@@ -5,17 +5,38 @@
  * Lo que NO se recarga es el JavaScript (regla del shell desde GNOME 45): si
  * cambiás extension.js o los módulos de lib/, eso sí pide volver a entrar.
  *
- * El aire entre indicadores vive en el padding del separador: cada lado suma
- * al hueco. Con 10px por lado, entre grupos quedan ~24px; el hueco interno
- * (icono ↔ valor) es el espacio de la cadena y no se toca acá.
+ * El aire icono↔valor es el padding derecho del icono: el icono y el valor son
+ * labels separados, así que el hueco no depende de contar espacios ni del
+ * ancho del glifo. No se usa `spacing` en el grupo porque St 51 no lo aplica
+ * como propiedad CSS a un St.BoxLayout. El aire entre grupos vive en el
+ * padding del separador: cada lado suma; con 10px por lado, entre grupos
+ * quedan ~24px.
  */
 
 .monitor-bar-group {
     font-size: 11px;
 }
 
+.monitor-bar-icon {
+    font-family: "Symbols Nerd Font";
+    font-size: 11px;
+    padding-right: 4px;
+}
+
+.monitor-bar-value,
 .monitor-bar-separator {
     font-size: 11px;
+}
+
+/* Columna fija para porcentajes y temperaturas: caben hasta «100%» y «100°»,
+ * así pasar de un dígito a dos no mueve separadores ni el resto de la barra.
+ * Los valores de memoria ya son más anchos que esta columna. En em para que
+ * acompañe si se cambia el font-size del label. Todo esto se recarga en vivo. */
+.monitor-bar-value {
+    min-width: 3.75em;
+}
+
+.monitor-bar-separator {
     color: rgba(255, 255, 255, 0.35);
     padding: 0 10px;
 }

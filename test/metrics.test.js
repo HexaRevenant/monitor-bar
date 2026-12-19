@@ -120,24 +120,36 @@ const sample = {
 };
 
 // --- Grupos de la barra ----------------------------------------------------
-// La barra dibuja un label por grupo: así icono y valor quedan pegados entre
-// sí y separados del grupo siguiente, en vez de competir con un único espacio.
+// Cada grupo viaja como icono y valor por separado: la barra le da un label a
+// cada uno y el hueco lo pone el spacing del CSS, no un espacio de la cadena.
+const fullGroups = [
+    {icon: ICONS.cpu, value: '25%'},
+    {icon: ICONS.temp, value: '65°'},
+    {icon: ICONS.ram, value: '37.2/61G'},
+    {icon: ICONS.gpu, value: '20%'},
+    {icon: ICONS.temp, value: '40°'},
+    {icon: ICONS.vram, value: '2.7/16G'},
+];
 equal('los grupos en orden: CPU, temperatura, RAM, GPU, temperatura, VRAM',
     JSON.stringify(metrics.formatGroups(sample)),
-    JSON.stringify([
-        '\uf2db 25%', '\uf2c9 65°', '\uf1c0 37.2/61G',
-        '\uf26c  20%', '\uf2c9 40°', '\uf233 2.7/16G',
-    ]));
+    JSON.stringify(fullGroups));
+equal('la GPU usa el mismo icono y valor que el resto, sin espacios dobles',
+    JSON.stringify(metrics.formatGroups(sample)[3]),
+    JSON.stringify({icon: ICONS.gpu, value: '20%'}));
 equal('sin GPU quedan tres grupos: CPU, temperatura y RAM',
     JSON.stringify(metrics.formatGroups({
         cpu: 7, cpuTemp: 58, memory: {used: 8589934592, total: 17179869184},
     })),
-    JSON.stringify(['\uf2db 7%', '\uf2c9 58°', '\uf1c0 8.0/16G']));
+    JSON.stringify([
+        {icon: ICONS.cpu, value: '7%'},
+        {icon: ICONS.temp, value: '58°'},
+        {icon: ICONS.ram, value: '8.0/16G'},
+    ]));
 equal('sin ningún dato no hay grupos', JSON.stringify(metrics.formatGroups({})), '[]');
 
 equal('la línea de texto separa los grupos con │',
     metrics.formatLine(sample),
-    '\uf2db 25% \u2502 \uf2c9 65° \u2502 \uf1c0 37.2/61G \u2502 \uf26c  20% \u2502 \uf2c9 40° \u2502 \uf233 2.7/16G');
+    '\uf2db 25% \u2502 \uf2c9 65° \u2502 \uf1c0 37.2/61G \u2502 \uf26c 20% \u2502 \uf2c9 40° \u2502 \uf233 2.7/16G');
 
 equal('sin GPU ni temperatura no deja huecos',
     metrics.formatLine({cpu: 7, memory: {used: 8589934592, total: 17179869184}}),

@@ -1,14 +1,11 @@
-/** El botón de la barra: un label por grupo de la línea compacta.
+/** El botón de la barra: un grupo por indicador, con icono y valor separados.
  *
- *  Va con «Hack Nerd Font» porque los iconos son Private Use Area: la fuente de
- *  interfaz del shell no los tiene. Si falta, cae a «Symbols Nerd Font» y
- *  después a la monoespaciada del sistema (se verían cuadraditos, no se rompe).
- *
- *  El hueco entre indicadores se dibuja, no se teclea: con todo en un solo
- *  label, el icono de caja ancha (base de datos, monitor) termina tocando el
- *  número del grupo siguiente y cualquier espacio cuenta distinto según la
- *  fuente. Acá cada grupo es su propio label y entre medio va un separador
- *  tenue, así el aire no depende de cuántos espacios haya en la cadena.
+ *  Cada grupo es un St.BoxLayout con dos labels: el icono va en «Symbols Nerd
+ *  Font» (sus glifos PUA caben dentro de su avance) y el valor usa la fuente
+ *  del panel. El aire entre ambos es el `padding-right` de `.monitor-bar-icon`
+ *  en stylesheet.css, así no depende del espacio de la fuente ni de que un
+ *  glifo se desborde hacia el número. Entre grupos va un separador tenue con
+ *  su propio padding, también en el CSS.
  */
 
 import Clutter from 'gi://Clutter';
@@ -19,16 +16,9 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import {SEPARATOR} from './metrics.js';
 
-// Los iconos son Private Use Area: sin este `font-family` se ven cuadraditos.
-// Va inline, no solo en stylesheet.css, para que la barra siga legible si el
-// archivo de estilo falta o tiene un error de sintaxis.
-const ICON_FONT = 'font-family: "Hack Nerd Font", "Symbols Nerd Font", monospace;';
-
-// El resto del aspecto (tamaño, color y aire entre indicadores) vive en
-// stylesheet.css, que se recarga al guardarlo: ver _reloadStylesheet en
-// extension.js. Con padding 0 10px, entre grupos quedan ~24px y el hueco
-// interno icono↔valor queda en el espacio de la cadena.
 const GROUP_CLASS = 'monitor-bar-group';
+const ICON_CLASS = 'monitor-bar-icon';
+const VALUE_CLASS = 'monitor-bar-value';
 const SEPARATOR_CLASS = 'monitor-bar-separator';
 
 // `GObject.registerClass` es obligatorio: una subclase de `PanelMenu.Button` sin
@@ -43,23 +33,26 @@ class MonitorIndicator extends PanelMenu.Button {
         this._box = new St.BoxLayout({y_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._box);
 
-        this._groups = [];   // separadores dibujados entre grupos
-        this._texts = [];    // un label por grupo
+        this._separators = [];
+        this._icons = [];
+        this._values = [];
     }
 
-    /** Recibe los grupos de `formatGroups`. Si cambió la cantidad, se
-     *  rearman los hijos; si no, solo se reescribe el texto que cambió. */
+    /** Recibe los grupos de `formatGroups` ({icon, value}). Si cambió la
+     *  cantidad, se rearman los hijos; si no, solo se reescribe lo que cambió. */
     setGroups(groups) {
-        const list = (groups ?? []).filter(text => typeof text === 'string' && text !== '');
+        const list = (groups ?? []).filter(group =>
+            group && typeof group.icon === 'string' && group.icon !== '' &&
+            typeof group.value === 'string' && group.value !== '');
         if (!this._box)
             return;
 
         this._last = list;
 
-        if (this._texts.length !== list.length)
+        if (this._icons.length !== list.length)
             this._rebuild(list);
         else
-            this._writeTexts(list);
+            this._write(list);
     }
 
     /** Rehace los hijos para que tomen un stylesheet.css recién recargado: los
@@ -72,11 +65,14 @@ class MonitorIndicator extends PanelMenu.Button {
         this._rebuild(this._last);
     }
 
-    _writeTexts(list) {
-        list.forEach((text, index) => {
-            const label = this._texts[index];
-            if (label && label.text !== text)
-                label.text = text;
+    _write(list) {
+        list.forEach((group, index) => {
+            const icon = this._icons[index];
+            const value = this._values[index];
+            if (icon && icon.text !== group.icon)
+                icon.text = group.icon;
+            if (value && value.text !== group.value)
+                value.text = group.value;
         });
     }
 
@@ -84,37 +80,50 @@ class MonitorIndicator extends PanelMenu.Button {
         for (const child of this._box.get_children())
             child.destroy();
 
-        this._groups = [];
-        this._texts = [];
+        this._separators = [];
+        this._icons = [];
+        this._values = [];
 
         for (let index = 0; index < list.length; index++) {
             if (index > 0) {
                 const separator = new St.Label({
                     text: SEPARATOR,
                     style_class: SEPARATOR_CLASS,
-                    style: ICON_FONT,
                     y_align: Clutter.ActorAlign.CENTER,
                 });
                 this._box.add_child(separator);
-                this._groups.push(separator);
+                this._separators.push(separator);
             }
 
-            const label = new St.Label({
-                text: list[index],
+            const group = new St.BoxLayout({
                 style_class: GROUP_CLASS,
-                style: ICON_FONT,
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            this._box.add_child(label);
-            this._texts.push(label);
+            const icon = new St.Label({
+                text: list[index].icon,
+                style_class: ICON_CLASS,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            const value = new St.Label({
+                text: list[index].value,
+                style_class: VALUE_CLASS,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            group.add_child(icon);
+            group.add_child(value);
+            this._box.add_child(group);
+
+            this._icons.push(icon);
+            this._values.push(value);
         }
     }
 
     destroy() {
         this._box = null;
         this._last = null;
-        this._groups = [];
-        this._texts = [];
+        this._separators = [];
+        this._icons = [];
+        this._values = [];
         super.destroy();
     }
 });

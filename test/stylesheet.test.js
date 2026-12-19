@@ -11,7 +11,6 @@
 //! Se ejecuta fuera del shell:  gjs -m test/stylesheet.test.js
 
 import GLib from 'gi://GLib';
-import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=3.0';
 import System from 'system';
 
@@ -41,7 +40,8 @@ function repoRoot() {
 
 Gtk.init_check([]);
 
-const cssPath = GLib.build_filenamev([repoRoot(), 'extension', 'stylesheet.css']);
+const css = read('extension/stylesheet.css');
+
 const provider = new Gtk.CssProvider();
 const parseErrors = [];
 provider.connect('parsing-error', (_provider, _section, error) => {
@@ -50,7 +50,7 @@ provider.connect('parsing-error', (_provider, _section, error) => {
 
 let loaded = true;
 try {
-    provider.load_from_file(Gio.File.new_for_path(cssPath));
+    provider.load_from_data(new TextEncoder().encode(css));
 } catch (e) {
     loaded = false;
     parseErrors.push(e.message);
@@ -59,8 +59,6 @@ try {
 check('stylesheet.css no tiene errores de sintaxis', parseErrors.length === 0,
     parseErrors.join(' | '));
 check('stylesheet.css se carga entero', loaded);
-
-const css = read('extension/stylesheet.css');
 
 // Las clases que usa la barra, tomadas del propio JS: si alguien renombra una
 // en un solo lado, esto falla.
@@ -72,6 +70,23 @@ check('indicator.js usa clases del prefijo monitor-bar', classes.length >= 2,
 
 for (const name of [...new Set(classes)])
     check(`stylesheet.css define .${name}`, css.includes(`.${name}`));
+
+for (const name of ['monitor-bar-icon', 'monitor-bar-value'])
+    check(`stylesheet.css define .${name}`, css.includes(`.${name}`));
+
+// El hueco icono↔valor no puede depender de un espacio de texto ni de `spacing`
+// (St 51 no aplica `spacing` CSS a St.BoxLayout): va como padding del icono.
+check('stylesheet.css separa icono y valor con padding del icono',
+    /\.monitor-bar-icon\s*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
+check('stylesheet.css dibuja los iconos con Symbols Nerd Font',
+    /\.monitor-bar-icon\s*\{[^}]*font-family:\s*"?Symbols Nerd Font"?/s.test(css));
+
+// La columna de valor tiene ancho fijo por CSS: así cambiar 9% por 12% no
+// mueve los separadores ni el resto de la barra, y se recarga en vivo.
+check('stylesheet.css fija el ancho de la columna de valor',
+    /\.monitor-bar-value\s*\{[^}]*min-width:\s*[1-9]\d*(?:\.\d+)?em/s.test(css));
+check('stylesheet.css no usa spacing CSS (St 51 no lo aplica a StBoxLayout)',
+    !/^\s*spacing\s*:/m.test(css));
 
 printerr(`${total - failures}/${total} comprobaciones OK`);
 System.exit(failures === 0 ? 0 : 1);

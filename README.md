@@ -4,10 +4,11 @@ CPU, temperaturas, RAM, GPU y VRAM **arriba a la izquierda de la barra
 superior**, siempre visibles, en una sola línea:
 
 ```
-󰍛 7%   57/38   32.9/61G   19% 2.7/16G
+ 7% │  57° │  32.9/61G │  19% │  38° │  2.7/16G
 ```
 
-Los iconos son de Nerd Fonts y se dibujan con **Hack Nerd Font**.
+Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; los
+valores usan la fuente del panel.
 
 ## Qué mide y de dónde sale
 
@@ -108,8 +109,10 @@ lectura en vez de encolar otra.
 
 ## Iconos
 
-Los seis glifos están verificados contra `HackNerdFont-Regular.ttf` (cobertura de
-codepoint) y renderizados con `pango-view`, el mismo motor de dibujo del shell:
+Los glifos están verificados contra `HackNerdFont-Regular.ttf` y
+`SymbolsNerdFont-Regular.ttf` (cobertura de codepoint). La barra usa
+`Symbols Nerd Font` solo para los iconos; los valores heredan la fuente del
+panel.
 
 | Segmento | Codepoint | Nerd Font |
 | --- | --- | --- |
@@ -122,23 +125,45 @@ codepoint) y renderizados con `pango-view`, el mismo motor de dibujo del shell:
 | Subida | `U+F093` | `nf-fa-upload` |
 
 `nf-fa-memory` (`U+F538`) no viene en este build de la fuente, por eso RAM usa el
-icono de base de datos. El glifo del monitor (GPU) desborda su celda hacia la
-derecha, por eso ese grupo lleva dos espacios antes del valor.
+icono de base de datos. Cada indicador es un `St.BoxLayout` con un label para el
+icono y otro para el valor: el hueco lo fija el `padding-right` del icono en el
+CSS, así que no depende de contar espacios ni de que un glifo desborde su celda.
+St 51 no aplica `spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese
+aire va como padding.
 
 ## Ajustar el aspecto sin cerrar sesión
 
-El tamaño de fuente, el color del separador y el aire entre indicadores viven en
+El tamaño de fuente, el color del separador, el aire icono↔valor, el ancho fijo
+de las columnas de valor y el aire entre indicadores viven en
 `extension/stylesheet.css`. La extensión vigila ese archivo y lo vuelve a cargar
 al guardarlo, así que el cambio aparece en la barra al instante:
 
 ```css
+.monitor-bar-icon {
+    padding-right: 4px;  /* hueco icono↔valor */
+}
+
 .monitor-bar-separator {
-    padding: 0 10px;   /* cada lado suma: 10px son ~24px entre grupos */
+    padding: 0 10px;     /* cada lado suma: 10px son ~24px entre grupos */
+}
+
+.monitor-bar-value {
+    min-width: 3.75em;   /* 100 % y 100 °: columna de ancho fijo */
 }
 ```
 
-Cada indicador es su propio `St.Label` y entre medio va ese separador tenue: el
-hueco no depende de contar espacios en una cadena.
+El `min-width` de la columna de valor hace que pasar de un dígito a dos no
+mueva los separadores ni la barra en porcentajes y temperaturas. Los valores de
+memoria (`36.0/61G`, `8.4/16G`) ya son más anchos que esa columna, así que
+conservan su ancho natural: solo podrían mover la barra al cruzar de un dígito
+entero a dos (9.9 → 10.0 G). Fijarlos por tipo exigiría una clase asignada
+desde JavaScript y reiniciar sesión, lo que rompería la recarga en vivo. Todo
+el aspecto vive en el CSS y se recarga en vivo, sin cerrar sesión.
+
+Cada indicador es un `St.BoxLayout` con un label para el icono (`Symbols Nerd
+Font`) y otro para el valor (la fuente del panel); entre grupos va el separador
+tenue. El hueco no depende de contar espacios en una cadena ni del ancho del
+glifo.
 
 Lo que **no** se recarga es el JavaScript. Desde GNOME 45 el shell importa los
 módulos de una extensión una sola vez por sesión (`// Extensions can only be

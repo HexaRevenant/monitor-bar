@@ -2,9 +2,8 @@
  *  como número o como la línea de la barra. Así se prueba con `gjs -m`, fuera
  *  del shell.
  *
- *  Iconos: Nerd Fonts, cubiertos por «Hack Nerd Font». Se verificaron con
- *  `fc-query` sobre el archivo de la fuente y con `pango-view`, que es el mismo
- *  motor de dibujo del shell.
+ *  Iconos: Nerd Fonts, cubiertos por «Symbols Nerd Font» y «Hack Nerd Font».
+ *  Se verificaron contra la cobertura de ambas fuentes.
  */
 
 export const ICONS = {
@@ -171,43 +170,41 @@ export function formatMemory(used, total) {
 /** Los grupos de la barra, en el orden pedido: CPU, temperatura de CPU, RAM,
  *  GPU, temperatura de GPU y VRAM.
  *
- *  Cada grupo es «icono valor» con un solo espacio: la extensión le da un
- *  label propio a cada uno y separa los grupos con margen, así el hueco entre
- *  indicadores no depende de contar espacios en la misma cadena.
- *
- *  La GPU es la excepción: el glifo del monitor desborda su celda una celda
- *  entera hacia la derecha y con un solo espacio quedaba pegado al número,
- *  así que lleva dos. */
+ *  Cada grupo viaja con el icono y el valor separados: la extensión dibuja un
+ *  label para cada uno y el hueco lo fija el spacing del CSS. Así el aire no
+ *  depende del espacio de la fuente ni de si el glifo desborda su celda. */
 export function formatGroups(sample) {
     const source = sample ?? {};
     const gpu = source.gpu ?? null;
     const groups = [];
 
     if (Number.isFinite(source.cpu))
-        groups.push(`${ICONS.cpu} ${Math.round(source.cpu)}%`);
+        groups.push({icon: ICONS.cpu, value: `${Math.round(source.cpu)}%`});
 
     if (Number.isFinite(source.cpuTemp))
-        groups.push(`${ICONS.temp} ${source.cpuTemp}°`);
+        groups.push({icon: ICONS.temp, value: `${source.cpuTemp}°`});
 
     const memory = source.memory ? formatMemory(source.memory.used, source.memory.total) : null;
     if (memory)
-        groups.push(`${ICONS.ram} ${memory}`);
+        groups.push({icon: ICONS.ram, value: memory});
 
     if (gpu && Number.isFinite(gpu.util))
-        groups.push(`${ICONS.gpu}  ${Math.round(gpu.util)}%`);
+        groups.push({icon: ICONS.gpu, value: `${Math.round(gpu.util)}%`});
 
     if (gpu && Number.isFinite(gpu.temp))
-        groups.push(`${ICONS.temp} ${gpu.temp}°`);
+        groups.push({icon: ICONS.temp, value: `${gpu.temp}°`});
 
     const vram = gpu && gpu.vramUsed !== null && gpu.vramTotal
         ? formatMemory(gpu.vramUsed, gpu.vramTotal) : null;
     if (vram)
-        groups.push(`${ICONS.vram} ${vram}`);
+        groups.push({icon: ICONS.vram, value: vram});
 
     return groups;
 }
 
-/** La línea completa en texto plano: los grupos unidos por │. */
+/** La línea completa en texto plano: icono, valor y grupos unidos por │. */
 export function formatLine(sample) {
-    return formatGroups(sample).join(` ${SEPARATOR} `);
+    return formatGroups(sample)
+        .map(group => `${group.icon} ${group.value}`)
+        .join(` ${SEPARATOR} `);
 }

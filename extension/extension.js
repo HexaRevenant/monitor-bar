@@ -1,5 +1,5 @@
 //! Extensión del shell: CPU, RAM, GPU, VRAM, temperaturas y red en la barra
-//! superior, siempre visibles.
+//! superior, visibles por defecto y configurables desde Preferencias.
 //!
 //! Todo sale de archivos del kernel (`/proc/stat`, `/proc/meminfo`,
 //! `/proc/net/dev`, `hwmon`) más `nvidia-smi` para la placa. No hay daemon: el
@@ -17,7 +17,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {MonitorIndicator} from './lib/indicator.js';
 import * as metrics from './lib/metrics.js';
-import {formatNetGroup} from './lib/network.js';
+import {formatPanelGroups} from './lib/panel.js';
+import {readPreferences} from './lib/preferences.js';
 import {readFile, readGpu, readHwmonCpuTemps} from './lib/system.js';
 
 const INTERVAL_MS = 2000;
@@ -39,6 +40,17 @@ export default class MonitorBarExtension extends Extension {
         this._gpuPending = null;
         this._net = null;
         this._netSampledAt = null;
+        this._sample = null;
+        this._rates = null;
+        this._settings = this._loadSettings();
+        this._settingsChangedId = 0;
+        if (this._settings) {
+            this._settingsChangedId = this._settings.connect('changed', () => {
+                // Reusa la última muestra: los cambios se ven al instante y,
+                // a más tardar, en el siguiente tick sin muestrear de más.
+                this._render();
+            });
+        }
         this._enabled = true;
 
         this._tick();
@@ -72,6 +84,16 @@ export default class MonitorBarExtension extends Extension {
 
     disable() {
         this._enabled = false;
+
+        if (this._settings && this._settingsChangedId) {
+            this._settings.disconnect(this._settingsChangedId);
+        }
+        this._settingsChangedId = 0;
+        this._settings = null;
+        this._sample = null;
+        this._rates = null;
+        this._cpu = null;
+        this._gpu = null;
 
         if (this._timer) {
             GLib.source_remove(this._timer);
@@ -127,21 +149,38 @@ export default class MonitorBarExtension extends Extension {
         if (!this._gpuPending)
             this._queryGpu();
 
-        const groups = metrics.formatGroups({
+        const sample = {
             cpu: metrics.cpuPercent(this._cpu, cpu),
             memory: metrics.parseMeminfo(readFile('/proc/meminfo')),
             gpu: this._gpu,
             cpuTemp: metrics.pickCpuTemp(readHwmonCpuTemps()),
-        });
-        const netGroup = formatNetGroup(elapsed > 0
-            ? metrics.rates(this._net, currentNet, elapsed) : null);
-        if (netGroup)
-            groups.push(netGroup);
-        this._indicator?.setGroups(groups);
+        };
+        this._sample = sample;
+        this._rates = elapsed > 0
+            ? metrics.rates(this._net, currentNet, elapsed) : null;
+        this._render();
 
         this._cpu = cpu;
         this._net = currentNet;
         this._netSampledAt = now;
+    }
+
+    /** Sin caché compilada el panel sigue con los valores por defecto. */
+    _loadSettings() {
+        try {
+            return this.getSettings();
+        } catch {
+            return null;
+        }
+    }
+
+    _render() {
+        if (!this._enabled || !this._indicator)
+            return;
+
+        const preferences = readPreferences(this._settings);
+        this._indicator.setGroups(
+            formatPanelGroups(this._sample, this._rates, preferences));
     }
 
     /** El aspecto vive en stylesheet.css, que el shell carga al activar la

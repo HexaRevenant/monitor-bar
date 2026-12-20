@@ -20,6 +20,9 @@ stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 
 cp -a extension/. "$stage/"
+# La caché compilada es local (la ignora git) y el sitio compila el XML: no
+# debe entrar al zip aunque exista en el checkout.
+rm -f -- "$stage/schemas/gschemas.compiled"
 python3 - "$stage/metadata.json" <<'PY'
 import json
 import sys

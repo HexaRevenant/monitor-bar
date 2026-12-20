@@ -1,7 +1,8 @@
 # monitor-bar
 
 CPU, temperaturas, RAM, GPU, VRAM y velocidad de red **arriba a la izquierda
-de la barra superior**, siempre visibles, en una sola línea:
+de la barra superior**, visibles por defecto y configurables desde
+Preferencias, en una sola línea:
 
 ```
  CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G │ NET ↓ 8.4M/s ↑ 488K/s
@@ -47,12 +48,45 @@ presentación; en memoria, la fracción usada/total real, no la cifra redondeada
 
 Los umbrales son inclusivos y las cifras vuelven al blanco al bajarlos. En la
 red cada dirección usa su propio máximo en Mbps decimales (1 Mbps = 125000
-bytes/s), con 940 Mbps por defecto: el 75 % son 705 Mbps (88 125 000 bytes/s) y
+bytes/s), con 940 Mbps por defecto y configurable por separado en Preferencias
+(enteros de 1 a 100000): con 940, el 75 % son 705 Mbps (88 125 000 bytes/s) y
 el 90 % son 846 Mbps (105 750 000 bytes/s). El aviso se decide con la tasa real
 antes de abreviarla; las flechas `↓`/`↑`, la unidad `M/s` o `K/s` y la cifra de
-la otra dirección no cambian de color. Colores y umbrales viven en
-`extension/lib/alerts.js`, no en `stylesheet.css`: cambiarlos pide cerrar y
-volver a entrar a la sesión, igual que el resto del JavaScript.
+la otra dirección no cambian de color. Colores y porcentajes de umbral viven en
+`extension/lib/alerts.js`, no en `stylesheet.css`; los máximos de red se
+configuran en Preferencias.
+
+## Preferencias
+
+Se abren desde la aplicación **Extensiones** → **Monitor de la barra** →
+**Preferencias**, o con:
+
+```bash
+gnome-extensions prefs monitor-bar@hexarevenant.github.io
+```
+
+En **Barra** hay dos grupos:
+
+- **Límites de red**: ajusta **Bajada (Mbps)** y **Subida (Mbps)** por separado.
+  Cada una empieza en 940 Mbps y admite enteros entre 1 y 100000.
+- **Mostrar en la barra**: elige el uso y la temperatura de CPU y VGA, RAM,
+  VRAM y cada dirección de NET. Al principio se muestra todo lo disponible.
+  Si desactivas los ocho indicadores, la barra queda libre. Puedes volver a
+  activarlos en esta misma ventana.
+
+GNOME guarda los cambios en GSettings y los aplica sin reiniciar la sesión.
+El esquema `org.gnome.shell.extensions.monitor-bar` está en `extension/schemas/`.
+
+**Instalación local.** `./install.sh` compila el esquema antes de crear el
+enlace. Si tienes una copia enlazada y actualizaste el XML, ejecuta:
+
+```bash
+glib-compile-schemas --strict extension/schemas
+```
+
+Sin la caché compilada, el panel usa los valores predeterminados. El paquete
+para extensions.gnome.org incluye el XML, no la caché local. Los cambios de
+JavaScript requieren cerrar y volver a iniciar sesión.
 
 ## Por qué una extensión
 
@@ -88,8 +122,9 @@ parseo, mismo formato, mismos tests.
 ```
 
 Deja la extensión enlazada en `~/.local/share/gnome-shell/extensions/monitor-bar@hexarevenant.github.io`
-y la habilita. GNOME lee ese directorio al iniciar la sesión, así que la barra
-aparece al **cerrar y volver a entrar**. En Wayland no se puede reiniciar el
+y la habilita, con el esquema GSettings ya compilado. GNOME lee ese directorio
+al iniciar la sesión, así que la barra aparece al **cerrar y volver a entrar**.
+En Wayland no se puede reiniciar el
 shell en caliente: es el compositor, no hay `Alt+F2 r`, y `org.gnome.Shell.Eval`
 está cerrado a clientes externos (devuelve `false`). Instalar la extensión con
 `gnome-extensions install` tampoco la carga en la sesión abierta: el listado del
@@ -221,6 +256,7 @@ reemplazo: dicen cuánto ocupa cada grupo y cada separador, sin abrir nada.
 ```bash
 gjs -m test/metrics.test.js
 gjs -m test/network.test.js     # grupo NET, umbrales por dirección y markup
+gjs -m test/preferences.test.js # esquema, persistencia, límites y visibilidad
 gjs -m test/stylesheet.test.js  # sintaxis del CSS y clases que usa la barra
 ./test/vivo.sh                  # la recarga en caliente, medida en un shell real
 ./test/carga.sh                 # la extensión carga sin errores en un shell headless
@@ -229,4 +265,7 @@ gjs -m test/stylesheet.test.js  # sintaxis del CSS y clases que usa la barra
 Cubre los parsers con muestras sintéticas (incluido contador de CPU e interfaz
 de red que se reinician), el formato de la línea, el grupo NET con sus umbrales
 independientes, los iconos y una lectura real de `/proc` y `hwmon` en esta
-máquina.
+máquina. `test/preferences.test.js` compila el XML en un directorio temporal
+con `HOME`/`XDG` aislados y `GSETTINGS_BACKEND=memory`, y cubre valores por
+defecto, límites asimétricos persistidos, cada interruptor, todo oculto y la
+vuelta a activar, y sensores ausentes o parciales.

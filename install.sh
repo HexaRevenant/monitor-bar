@@ -11,6 +11,15 @@ readonly UUID="monitor-bar@hexarevenant.github.io"
 
 cd -- "$(dirname -- "$0")"
 
+echo "==> esquema GSettings"
+if ! command -v glib-compile-schemas >/dev/null; then
+    echo "error: falta glib-compile-schemas; instalalo y volvé a correr ./install.sh." >&2
+    exit 1
+fi
+# Antes de tocar la copia instalada: el symlink lee esta caché desde el repo y
+# el archivo compilado queda ignorado por git.
+glib-compile-schemas --strict extension/schemas
+
 if ! fc-match -f '%{family[0]}' "Symbols Nerd Font" | grep -qx "Symbols Nerd Font"; then
     echo "aviso: falta «Symbols Nerd Font»; los iconos se verán como cuadraditos." >&2
     echo "       Instalá Nerd Fonts en ~/.local/share/fonts y volvé a entrar a la sesión." >&2

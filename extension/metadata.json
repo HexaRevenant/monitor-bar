@@ -1,7 +1,7 @@
 {
   "uuid": "monitor-bar@hexarevenant.github.io",
   "name": "Monitor de la barra",
-  "description": "CPU, temperaturas, RAM, GPU y VRAM en la barra superior, siempre visibles.",
+  "description": "CPU, temperaturas, RAM, GPU, VRAM y red en la barra superior, con avisos de color y visibilidad configurable.",
   "url": "https://github.com/HexaRevenant/monitor-bar",
   "shell-version": [
     "45",
@@ -12,5 +12,6 @@
     "50",
     "51"
   ],
-  "version": 1
+  "version": 1,
+  "settings-schema": "org.gnome.shell.extensions.monitor-bar"
 }

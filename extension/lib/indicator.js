@@ -69,6 +69,7 @@ class MonitorIndicator extends PanelMenu.Button {
             return;
 
         this._last = list;
+        this.visible = list.length > 0;
         const sameShape = this._icons.length === list.length &&
             list.every((group, index) =>
                 Boolean(this._icons[index]) === hasIcon(group));
@@ -86,6 +87,7 @@ class MonitorIndicator extends PanelMenu.Button {
         if (!this._box || !this._last)
             return;
 
+        this.visible = this._last.length > 0;
         this._rebuild(this._last);
     }
 

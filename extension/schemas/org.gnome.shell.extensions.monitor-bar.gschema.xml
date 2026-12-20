@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.monitor-bar" path="/org/gnome/shell/extensions/monitor-bar/">
+    <key name="download-mbps" type="i">
+      <default>940</default>
+      <range min="1" max="100000"/>
+      <summary>Máximo de bajada</summary>
+      <description>Velocidad máxima de bajada en Mbps para los avisos de color de red.</description>
+    </key>
+    <key name="upload-mbps" type="i">
+      <default>940</default>
+      <range min="1" max="100000"/>
+      <summary>Máximo de subida</summary>
+      <description>Velocidad máxima de subida en Mbps para los avisos de color de red.</description>
+    </key>
+    <key name="show-cpu" type="b">
+      <default>true</default>
+      <summary>Mostrar CPU</summary>
+      <description>Muestra el uso de CPU en la barra.</description>
+    </key>
+    <key name="show-cpu-temp" type="b">
+      <default>true</default>
+      <summary>Mostrar temperatura de CPU</summary>
+      <description>Muestra la temperatura de CPU en la barra.</description>
+    </key>
+    <key name="show-ram" type="b">
+      <default>true</default>
+      <summary>Mostrar RAM</summary>
+      <description>Muestra el uso de RAM en la barra.</description>
+    </key>
+    <key name="show-gpu" type="b">
+      <default>true</default>
+      <summary>Mostrar GPU</summary>
+      <description>Muestra el uso de GPU en la barra.</description>
+    </key>
+    <key name="show-gpu-temp" type="b">
+      <default>true</default>
+      <summary>Mostrar temperatura de GPU</summary>
+      <description>Muestra la temperatura de GPU en la barra.</description>
+    </key>
+    <key name="show-vram" type="b">
+      <default>true</default>
+      <summary>Mostrar VRAM</summary>
+      <description>Muestra el uso de VRAM en la barra.</description>
+    </key>
+    <key name="show-download" type="b">
+      <default>true</default>
+      <summary>Mostrar bajada de red</summary>
+      <description>Muestra la velocidad de bajada en el grupo NET.</description>
+    </key>
+    <key name="show-upload" type="b">
+      <default>true</default>
+      <summary>Mostrar subida de red</summary>
+      <description>Muestra la velocidad de subida en el grupo NET.</description>
+    </key>
+  </schema>
+</schemalist>

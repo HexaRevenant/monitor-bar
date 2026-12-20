@@ -124,6 +124,17 @@ class MonitorIndicator extends PanelMenu.Button {
                 style_class: VALUE_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
+            // GNOME 51 aplica el color del tema como atributo Pango sobre todo
+            // el texto y tapa los avisos. Usarlo como color base de Clutter
+            // deja que el markup pinte las cifras sin cambiar la tipografía.
+            value.connect_after('style-changed', actor => {
+                const text = actor.clutter_text;
+                const attrs = text.get_attributes()?.copy();
+                if (attrs?.filter(attr => attr.as_color() !== null)) {
+                    text.set_color(actor.get_theme_node().get_foreground_color());
+                    text.set_attributes(attrs);
+                }
+            });
             group.add_child(icon);
             group.add_child(label);
             group.add_child(value);

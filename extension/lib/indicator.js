@@ -20,12 +20,29 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import {SEPARATOR} from './metrics.js';
 import {paintValue} from './alerts.js';
+import {DetailMenu} from './detailMenu.js';
 
 const GROUP_CLASS = 'monitor-bar-group';
 const ICON_CLASS = 'monitor-bar-icon';
 const LABEL_CLASS = 'monitor-bar-label';
 const VALUE_CLASS = 'monitor-bar-value';
 const SEPARATOR_CLASS = 'monitor-bar-separator';
+
+// GNOME 51 aplica el color del tema como atributo Pango y tapa los avisos.
+// Como color base de Clutter deja que paintValue pinte solo las cifras, tanto
+// en la barra como en el desplegable.
+function valueLabel(styleClass, text = '') {
+    const label = new St.Label({text, style_class: styleClass, y_align: Clutter.ActorAlign.CENTER});
+    label.connect_after('style-changed', actor => {
+        const content = actor.clutter_text;
+        const attrs = content.get_attributes()?.copy();
+        if (attrs?.filter(attr => attr.as_color() !== null)) {
+            content.set_color(actor.get_theme_node().get_foreground_color());
+            content.set_attributes(attrs);
+        }
+    });
+    return label;
+}
 
 function hasIcon(group) {
     return typeof group?.icon === 'string' && group.icon !== '';
@@ -48,8 +65,8 @@ function validGroup(group) {
 export const MonitorIndicator = GObject.registerClass(
 class MonitorIndicator extends PanelMenu.Button {
     constructor() {
-        // Sin menú: el indicador solo muestra datos, no despliega nada.
-        super(0.0, 'Monitor del sistema', true);
+        super(0.5, 'Monitor de la barra');
+        this._details = new DetailMenu(this.menu, valueLabel);
 
         this._box = new St.BoxLayout({y_align: Clutter.ActorAlign.CENTER});
         this.add_child(this._box);
@@ -58,6 +75,10 @@ class MonitorIndicator extends PanelMenu.Button {
         this._icons = [];
         this._labels = [];
         this._values = [];
+    }
+
+    setDetails(sample, rates, preferences, disks, options) {
+        this._details.update(sample, rates, preferences, disks, options);
     }
 
     /** Recibe los grupos de `formatGroups` ({icon, label, value}) y el grupo
@@ -144,22 +165,8 @@ class MonitorIndicator extends PanelMenu.Button {
                 style_class: LABEL_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            const value = new St.Label({
-                text: typeof list[index].value === 'string' ? list[index].value : '',
-                style_class: VALUE_CLASS,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-            // GNOME 51 aplica el color del tema como atributo Pango sobre todo
-            // el texto y tapa los avisos. Usarlo como color base de Clutter
-            // deja que el markup pinte las cifras sin cambiar la tipografía.
-            value.connect_after('style-changed', actor => {
-                const text = actor.clutter_text;
-                const attrs = text.get_attributes()?.copy();
-                if (attrs?.filter(attr => attr.as_color() !== null)) {
-                    text.set_color(actor.get_theme_node().get_foreground_color());
-                    text.set_attributes(attrs);
-                }
-            });
+            const value = valueLabel(VALUE_CLASS,
+                typeof list[index].value === 'string' ? list[index].value : '');
             group.add_child(label);
             group.add_child(value);
             this._box.add_child(group);
@@ -172,6 +179,7 @@ class MonitorIndicator extends PanelMenu.Button {
     }
 
     destroy() {
+        this._details = null;
         this._box = null;
         this._last = null;
         this._separators = [];

@@ -1,4 +1,4 @@
-//! Preferencias de la extensión: máximos de red, visibilidad e iconos.
+//! Preferencias de la extensión: barra, panel desplegable e iconos.
 //!
 //! Se abren desde la aplicación Extensiones o con
 //! `gnome-extensions prefs monitor-bar@hexarevenant.github.io`.
@@ -10,6 +10,11 @@ import Pango from 'gi://Pango';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {
+    DETAIL_SELECTORS,
+    DETAIL_VISIBILITY_OPTIONS,
+    hasDetailSetting,
+} from './lib/detailPreferences.js';
 import {ICON_OPTIONS} from './lib/icons.js';
 import {
     MAX_MAX_MBPS,
@@ -17,6 +22,23 @@ import {
     NET_LIMIT_OPTIONS,
     VISIBILITY_OPTIONS,
 } from './lib/preferences.js';
+
+function detailSelectorRow(settings, {title, options, setting}) {
+    const row = new Adw.ComboRow({title,
+        model: Gtk.StringList.new(options.map(option => option.label))});
+    const sync = () => {
+        const current = settings.get_string(setting);
+        row.selected = options.findIndex(option => option.value === current);
+    };
+    settings.connect(`changed::${setting}`, sync);
+    sync();
+    row.connect('notify::selected', () => {
+        const option = options[row.selected];
+        if (option && settings.get_string(setting) !== option.value)
+            settings.set_string(setting, option.value);
+    });
+    return row;
+}
 
 function iconItemFactory() {
     const factory = new Gtk.SignalListItemFactory();
@@ -74,6 +96,35 @@ export default class MonitorBarPreferences extends ExtensionPreferences {
         }
         page.add(visibility);
         window.add(page);
+
+        const detailPage = new Adw.PreferencesPage({
+            name: 'detail',
+            title: 'Panel desplegable',
+            icon_name: 'view-grid-symbolic',
+        });
+        const detailOptions = new Adw.PreferencesGroup({
+            title: 'Opciones del panel',
+            description: 'El intervalo se aplica a la barra y al panel. El historial solo afecta a las gráficas.',
+        });
+        for (const selector of DETAIL_SELECTORS) {
+            if (hasDetailSetting(settings, selector.setting))
+                detailOptions.add(detailSelectorRow(settings, selector));
+        }
+        detailPage.add(detailOptions);
+
+        const detailReadings = new Adw.PreferencesGroup({
+            title: 'Lecturas del panel',
+            description: 'Estas opciones no cambian lo que se ve en la barra.',
+        });
+        for (const option of DETAIL_VISIBILITY_OPTIONS) {
+            if (!hasDetailSetting(settings, option.setting))
+                continue;
+            const row = new Adw.SwitchRow({title: option.title});
+            settings.bind(option.setting, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            detailReadings.add(row);
+        }
+        detailPage.add(detailReadings);
+        window.add(detailPage);
 
         const iconPage = new Adw.PreferencesPage({
             name: 'icons', title: 'Iconos',

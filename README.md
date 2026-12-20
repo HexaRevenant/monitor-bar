@@ -8,6 +8,17 @@ Preferencias, en una sola línea:
  CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G │ NET ↓ 8.4M/s ↑ 488K/s
 ```
 
+Haz clic en el indicador para abrir el panel de GNOME debajo de la barra.
+La vista inicial, **Último minuto**, muestra las lecturas, las gráficas y el
+espacio de los discos. Desplázate con la rueda o las flechas y cierra el
+panel con otro clic o `Esc`.
+
+Por defecto se toma una muestra al activar la extensión y después **cada
+5 segundos**. Las gráficas conservan **13 muestras en 60 segundos**, incluidos
+los dos extremos. Empiezan con un punto y dejan un hueco si falta una lectura.
+El historial se mantiene en memoria con el panel cerrado y se descarta al
+desactivar la extensión.
+
 Los iconos son de Nerd Fonts y usan **Hack Nerd Font** con **Symbols Nerd Font**
 de respaldo; el texto (`CPU`, `RAM`, `VGA`, `VRAM`), el prefijo `NET` y los
 valores usan la fuente del panel. La red va al final sin icono por defecto; la app y
@@ -23,10 +34,11 @@ markup.
 | GPU % y VRAM | `nvidia-smi --query-gpu=...` (utilización, memoria usada y total) |
 | Temperaturas (CPU/GPU) | `hwmon` (`coretemp` y compañía) y `nvidia-smi` |
 | Red bajada / subida | `/proc/net/dev`, suma de las interfaces sin loopback; delta entre muestras en segundos reales, abreviado en bytes por segundo con `/s` |
+| Discos (solo en el panel) | Volúmenes locales montados según `/proc/self/mountinfo`; Gio consulta el espacio usado, total y libre de forma asíncrona. Las tasas de lectura y escritura aparecen a partir de dos muestras fiables del mismo dispositivo en `/proc/diskstats`. |
 
-Sin daemon ni servicio: el shell muestrea cada 2 segundos mientras la extensión
-está activa. `nvidia-smi` corre en segundo plano y, si la consulta anterior
-todavía está en vuelo, se reusa la última lectura.
+El shell toma las muestras sin daemon ni servicio. `nvidia-smi` corre en
+segundo plano y, si la consulta anterior todavía está en vuelo, se reusa la
+última lectura.
 
 Una placa sin `nvidia-smi` o un sensor ausente no rompen nada: ese segmento
 desaparece de la línea.
@@ -74,6 +86,20 @@ En **Barra** hay dos grupos:
   Si desactivas los ocho indicadores, la barra queda libre. Puedes volver a
   activarlos en esta misma ventana.
 
+En **Panel desplegable** puedes cambiar cuatro ajustes:
+
+- **Intervalo de actualización**: cada 1, 2, 3, 5, 6, 10, 15 o 30 segundos.
+  Se aplica a la barra y al panel, no a la aplicación ni a `tools/live.js`.
+- **Diseño del panel**: **Resumen visual** compara el uso con barras,
+  **Último minuto** muestra gráficas y **Detalle compacto** reúne lecturas,
+  límites y estados en una tabla.
+- **Duración del historial**: 30 segundos o 1, 2, 5 o 10 minutos. El título de
+  la vista de gráficas indica el periodo elegido. Ampliarlo no recupera
+  muestras que ya se descartaron.
+- **Lecturas del panel**: activa o desactiva las nueve lecturas, incluidos
+  los discos y cada dirección de red. No cambia **Mostrar en la barra**.
+  Deja al menos un indicador visible en la barra para poder abrir el panel.
+
 En **Iconos** puedes elegir entre diez opciones para cada indicador: CPU,
 temperatura de CPU, RAM, VGA, temperatura de VGA, VRAM y NET. Cada menú muestra
 una vista previa y el nombre en español. NET incluye «Sin icono».
@@ -89,7 +115,7 @@ glib-compile-schemas --strict extension/schemas
 ```
 
 Sin la caché compilada, el panel usa los valores predeterminados y las filas de
-iconos ausentes en una caché anterior se omiten sin fallar. El paquete
+iconos o del desplegable que no figuren en una caché anterior se omiten sin fallar. El paquete
 para extensions.gnome.org incluye el XML, no la caché local. Los cambios de
 JavaScript requieren cerrar y volver a iniciar sesión.
 
@@ -104,7 +130,7 @@ cargado en el shell.
 | Forma | Dónde se ve | ¿Pide reiniciar? |
 | --- | --- | --- |
 | **Aplicación** (`monitor-bar-app`) | Ventana chica flotante, siempre arriba | **No**: se abre al instante |
-| **Extensión** (uuid `monitor-bar@…`) | Arriba a la derecha, en la barra | Sí, una vez: el shell escanea su directorio al iniciar sesión |
+| **Extensión** (uuid `monitor-bar@…`) | Arriba a la izquierda, con menú al hacer clic | Sí, una vez: el shell escanea su directorio al iniciar sesión |
 
 Una app no puede escribir en la barra de GNOME: en Wayland el único canal en
 caliente es el indicador de bandeja, y ese solo dibuja un ícono de 16 px (el
@@ -170,9 +196,9 @@ también.
 ## Costo
 
 Los archivos de `/proc` y `hwmon` son lecturas de kernel sin costo medible.
-`nvidia-smi` es un proceso aparte: ~30 ms de CPU por muestra, o sea ~1,5 % de un
-hilo cada 2 segundos. Si la consulta anterior sigue en vuelo, se reusa la última
-lectura en vez de encolar otra.
+`nvidia-smi` es un proceso aparte: ~30 ms de CPU por muestra, o sea ~0,6 % de un
+hilo con el intervalo inicial de 5 segundos. Si la consulta anterior sigue en vuelo,
+se reusa la última lectura en vez de encolar otra.
 
 ## Iconos
 
@@ -270,6 +296,10 @@ reemplazo: dicen cuánto ocupa cada grupo y cada separador, sin abrir nada.
 
 ```bash
 gjs -m test/metrics.test.js
+gjs -m test/details.test.js     # lecturas, visibilidad e historial de las gráficas
+gjs -m test/detailPreferences.test.js # intervalo, diseño, duración y lecturas
+gjs -m test/disks.test.js       # montajes, espacio, tasas y cancelación
+gjs -m test/alternateViews.test.js # resumen y tabla de límites
 gjs -m test/network.test.js     # grupo NET, umbrales por dirección y markup
 gjs -m test/preferences.test.js # esquema, persistencia, límites y visibilidad
 gjs -m test/icons.test.js       # selector de iconos, esquema y persistencia

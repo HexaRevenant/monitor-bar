@@ -3,7 +3,7 @@
 //!
 //! Todo sale de archivos del kernel (`/proc/stat`, `/proc/meminfo`,
 //! `/proc/net/dev`, `hwmon`) más `nvidia-smi` para la placa. No hay daemon: el
-//! propio shell muestrea cada dos segundos mientras la extensión está activa.
+//! propio shell muestrea cada cinco segundos mientras la extensión está activa.
 //!
 //! Los iconos son de Nerd Fonts, así que la etiqueta fija «Hack Nerd Font» en
 //! lib/indicator.js.
@@ -15,13 +15,13 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {readDetailPreferences} from './lib/detailPreferences.js';
+import {DiskSampler} from './lib/disks.js';
 import {MonitorIndicator} from './lib/indicator.js';
 import * as metrics from './lib/metrics.js';
 import {formatPanelGroups} from './lib/panel.js';
 import {readPreferences} from './lib/preferences.js';
 import {readFile, readGpu, readHwmonCpuTemps} from './lib/system.js';
-
-const INTERVAL_MS = 2000;
 
 // Los editores guardan con varios eventos seguidos (o con renombrar): se espera
 // un instante y se recarga una sola vez.
@@ -35,6 +35,8 @@ export default class MonitorBarExtension extends Extension {
         Main.panel.addToStatusArea(this.uuid, this._indicator, 1, 'left');
 
         this._cancellable = new Gio.Cancellable();
+        this._diskSampler = new DiskSampler();
+        this._disks = null;
         this._cpu = null;
         this._gpu = null;
         this._gpuPending = null;
@@ -43,24 +45,31 @@ export default class MonitorBarExtension extends Extension {
         this._sample = null;
         this._rates = null;
         this._settings = this._loadSettings();
-        this._settingsChangedId = 0;
-        if (this._settings) {
-            this._settingsChangedId = this._settings.connect('changed', () => {
-                // Reusa la última muestra: los cambios se ven al instante y,
-                // a más tardar, en el siguiente tick sin muestrear de más.
-                this._render();
-            });
-        }
+        this._settingsChangedId = this._settings?.connect('changed', () => {
+            const previous = this._options;
+            this._options = readDetailPreferences(this._settings);
+            if (this._options.intervalSeconds !== previous.intervalSeconds)
+                this._schedule();
+            // Redibujar no equivale a tomar otra muestra.
+            this._render();
+        });
+        this._options = readDetailPreferences(this._settings);
         this._enabled = true;
 
         this._tick();
-        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, INTERVAL_MS, () => {
+        this._schedule();
+        this._watchStylesheet();
+        this._startMeasure();
+    }
+
+    _schedule() {
+        if (this._timer)
+            GLib.source_remove(this._timer);
+        const intervalMs = this._options.intervalSeconds * 1000;
+        this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, intervalMs, () => {
             this._tick();
             return GLib.SOURCE_CONTINUE;
         });
-
-        this._watchStylesheet();
-        this._startMeasure();
     }
 
     /** Hook de medición para `test/vivo.sh`: sin `MONITOR_BAR_MEDIDA` en el
@@ -84,12 +93,16 @@ export default class MonitorBarExtension extends Extension {
 
     disable() {
         this._enabled = false;
+        this._diskSampler?.stop();
+        this._diskSampler = null;
+        this._disks = null;
 
         if (this._settings && this._settingsChangedId) {
             this._settings.disconnect(this._settingsChangedId);
         }
         this._settingsChangedId = 0;
         this._settings = null;
+        this._options = null;
         this._sample = null;
         this._rates = null;
         this._cpu = null;
@@ -150,6 +163,7 @@ export default class MonitorBarExtension extends Extension {
             this._queryGpu();
 
         const sample = {
+            sampledAt: now,
             cpu: metrics.cpuPercent(this._cpu, cpu),
             memory: metrics.parseMeminfo(readFile('/proc/meminfo')),
             gpu: this._gpu,
@@ -158,7 +172,16 @@ export default class MonitorBarExtension extends Extension {
         this._sample = sample;
         this._rates = elapsed > 0
             ? metrics.rates(this._net, currentNet, elapsed) : null;
+        this._disks = null;
         this._render();
+
+        // El espacio pertenece a esta muestra, aunque Gio termine más tarde.
+        this._diskSampler.refresh(disks => {
+            if (this._sample !== sample)
+                return;
+            this._disks = disks;
+            this._render();
+        });
 
         this._cpu = cpu;
         this._net = currentNet;
@@ -181,6 +204,7 @@ export default class MonitorBarExtension extends Extension {
         const preferences = readPreferences(this._settings);
         this._indicator.setGroups(
             formatPanelGroups(this._sample, this._rates, preferences));
+        this._indicator.setDetails(this._sample, this._rates, preferences, this._disks, this._options);
     }
 
     /** El aspecto vive en stylesheet.css, que el shell carga al activar la

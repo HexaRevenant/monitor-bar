@@ -15,37 +15,37 @@
     </key>
     <key name="icon-cpu" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de CPU</summary>
     </key>
     <key name="icon-cpu-temp" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de temperatura de CPU</summary>
     </key>
     <key name="icon-ram" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de RAM</summary>
     </key>
     <key name="icon-gpu" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de VGA</summary>
     </key>
     <key name="icon-gpu-temp" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de temperatura de VGA</summary>
     </key>
     <key name="icon-vram" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de VRAM</summary>
     </key>
     <key name="icon-net" type="u">
       <default>0</default>
-      <range min="0" max="2"/>
+      <range min="0" max="9"/>
       <summary>Icono de NET</summary>
     </key>
     <key name="show-cpu" type="b">

@@ -74,10 +74,9 @@ En **Barra** hay dos grupos:
   Si desactivas los ocho indicadores, la barra queda libre. Puedes volver a
   activarlos en esta misma ventana.
 
-En **Iconos** hay un selector por indicador (CPU, Temperatura de CPU, RAM, VGA,
-Temperatura de VGA, VRAM y NET) con el icono actual (NET sin icono) y dos
-alternativas. La fila y el menú muestran glifo y nombre en español; se guardan
-por separado en GSettings y se aplican sin reiniciar.
+En **Iconos** puedes elegir entre diez opciones para cada indicador: CPU,
+temperatura de CPU, RAM, VGA, temperatura de VGA, VRAM y NET. Cada menú muestra
+una vista previa y el nombre en español. NET incluye «Sin icono».
 
 GNOME guarda los cambios en GSettings y los aplica sin reiniciar la sesión.
 El esquema `org.gnome.shell.extensions.monitor-bar` está en `extension/schemas/`.
@@ -182,10 +181,9 @@ Los glifos están verificados contra `HackNerdFont-Regular.ttf` y
 **Hack Nerd Font** solo en la clase del icono, con **Symbols Nerd Font** de
 respaldo; el texto y los valores heredan la fuente del panel.
 
-Cada indicador ofrece tres elecciones: la actual (NET sin icono), la alternativa 1
-(CPU `U+F0EE0`, RAM `U+F061A`, VGA `U+F08AE`, VRAM `U+F035B`, NET `U+F108`,
-termómetros `U+F050F`) y la alternativa 2 (CPU `U+F4BC`, RAM `U+E266`, VGA
-`U+F4A9`, VRAM `U+F0A0`, NET `U+F1EB`, termómetros `U+F2C7`).
+El catálogo de `extension/lib/icons.js` conserva las tres opciones originales
+en las posiciones 0–2 y añade las nuevas en las posiciones 3–9. Así, al
+actualizar la extensión se mantiene la selección guardada para cada indicador.
 
 | Segmento | Codepoint | Nerd Font |
 | --- | --- | --- |
@@ -197,8 +195,10 @@ termómetros `U+F050F`) y la alternativa 2 (CPU `U+F4BC`, RAM `U+E266`, VGA
 | Bajada | `U+F019` | `nf-fa-download` |
 | Subida | `U+F093` | `nf-fa-upload` |
 
-`nf-fa-memory` (`U+F538`) no viene en este build de la fuente, por eso RAM usa el
-icono de base de datos. Cada indicador es un `St.BoxLayout` con un label para el
+RAM usa la base de datos por defecto. Para mostrar un módulo de memoria,
+elige **Memoria RAM** (`nf-fa-memory`, `U+EFC5`).
+
+Cada indicador es un `St.BoxLayout` con un label para el
 icono, otro para el texto (`CPU`, `RAM`, `VGA`, `VRAM`) y otro para el valor:
 el hueco lo fija el `padding-right` del icono y del texto en el CSS, así que no
 depende de contar espacios ni de que un glifo desborde su celda. Cuando NET está configurado sin

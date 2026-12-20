@@ -52,14 +52,25 @@ const FULL_SAMPLE = {cpu: 25, cpuTemp: 65, memory: {used: 32 * GIB, total: 64 * 
     gpu: {util: 20, temp: 40, vramUsed: 2 * GIB, vramTotal: 16 * GIB}};
 const FULL_RATES = {down: 88125000, up: 500000};
 const EXPECTED = [
-    ['cpu', 'icon-cpu', 'CPU', [0xf2db, 0xf0ee0, 0xf4bc]],
-    ['cpuTemp', 'icon-cpu-temp', 'Temperatura de CPU', [0xf2c9, 0xf050f, 0xf2c7]],
-    ['ram', 'icon-ram', 'RAM', [0xf1c0, 0xf061a, 0xe266]],
-    ['gpu', 'icon-gpu', 'VGA', [0xf26c, 0xf08ae, 0xf4a9]],
-    ['gpuTemp', 'icon-gpu-temp', 'Temperatura de VGA', [0xf2c9, 0xf050f, 0xf2c7]],
-    ['vram', 'icon-vram', 'VRAM', [0xf233, 0xf035b, 0xf0a0]],
-    ['net', 'icon-net', 'NET', [null, 0xf108, 0xf1eb]],
+    ['cpu', 'icon-cpu', 'CPU', [0xf2db, 0xf0ee0, 0xf4bc, 0xf0edf, 0xf1913, 0xf0697, 0xf061a, 0xeabe, 0xf01c5, 0xf0322]],
+    ['cpuTemp', 'icon-cpu-temp', 'Temperatura de CPU', [0xf2c9, 0xf050f, 0xf2c7, 0xf2cb, 0xf2ca, 0xf2c8, 0xf0504, 0xf10c2, 0xf10c3, 0xf0393]],
+    ['ram', 'icon-ram', 'RAM', [0xf1c0, 0xf061a, 0xe266, 0xefc5, 0xf02ca, 0xf104b, 0xf129e, 0xef61, 0xf0249, 0xf0a23]],
+    ['gpu', 'icon-gpu', 'VGA', [0xf26c, 0xf08ae, 0xf4a9, 0xf0379, 0xf037a, 0xf07c0, 0xf01c4, 0xf07fd, 0xf0118, 0xf02e9]],
+    ['gpuTemp', 'icon-gpu-temp', 'Temperatura de VGA', [0xf2c9, 0xf050f, 0xf2c7, 0xf2cb, 0xf2ca, 0xf2c8, 0xf0504, 0xf10c2, 0xf10c3, 0xf0393]],
+    ['vram', 'icon-vram', 'VRAM', [0xf233, 0xf035b, 0xf0a0, 0xf048d, 0xf0490, 0xf0492, 0xf01bc, 0xf0567, 0xf152e, 0xf1c8]],
+    ['net', 'icon-net', 'NET', [null, 0xf108, 0xf1eb, 0xef09, 0xef44, 0xf0ac, 0xf0469, 0xf11e2, 0xf0317, 0xf0c2]],
 ].map(([key, setting, title, codepoints]) => ({key, setting, title, codepoints}));
+
+const CHOICE_COUNT = 10;
+const LEGACY_LABELS = {
+    cpu: ['Microchip', 'CPU de 64 bits', 'Procesador'],
+    cpuTemp: ['Termómetro medio', 'Termómetro', 'Termómetro lleno'],
+    ram: ['Base de datos', 'Memoria', 'Módulo'],
+    gpu: ['Pantalla', 'Tarjeta gráfica', 'Monitor'],
+    gpuTemp: ['Termómetro medio', 'Termómetro', 'Termómetro lleno'],
+    vram: ['Servidor', 'Memoria de video', 'Almacenamiento'],
+    net: ['Sin icono', 'Equipo', 'Wi-Fi'],
+};
 
 const glyphAt = (entry, choice) => entry.codepoints[choice] === null ? '' : String.fromCodePoint(entry.codepoints[choice]);
 const choiceMap = (key, choice) => Object.fromEntries(EXPECTED.map(entry => [entry.key, entry.key === key ? choice : 0]));
@@ -87,16 +98,24 @@ function freshSettings() {
 function run() {
     setupSchema();
     equal('la tabla compartida tiene siete indicadores', icons.ICON_OPTIONS.length, EXPECTED.length);
+    equal('MAX_ICON_CHOICE es la última de diez opciones', icons.MAX_ICON_CHOICE, CHOICE_COUNT - 1);
     for (const entry of EXPECTED) {
         const option = icons.ICON_OPTIONS.find(item => item.key === entry.key);
         equalJson(`${entry.key}: metadatos y glifos verificados`, [option?.setting, option?.title,
             option?.choices?.map(item => item.glyph ? item.glyph.codePointAt(0) : null)], [entry.setting, entry.title, entry.codepoints]);
         check(`${entry.key}: nombres legibles en español`, option?.choices?.every(item =>
             typeof item.label === 'string' && item.label.length > 0 && !item.label.includes('nf-')));
+        equal(`${entry.key}: diez opciones por selector`, option?.choices?.length, CHOICE_COUNT);
+        check(`${entry.key}: glifos y nombres distintos`, option?.choices &&
+            new Set(option.choices.map(item => item.glyph)).size === CHOICE_COUNT &&
+            new Set(option.choices.map(item => item.label)).size === CHOICE_COUNT);
+        equalJson(`${entry.key}: conserva las tres elecciones originales en orden`,
+            option?.choices?.slice(0, 3).map(item => [item.label, item.glyph]),
+            LEGACY_LABELS[entry.key].map((label, index) => [label, glyphAt(entry, index)]));
         const settings = freshSettings();
-        check(`${entry.setting}: clave 0..2 y valor por defecto 0`,
+        check(`${entry.setting}: clave 0..9 y valor por defecto 0`,
             schema.has_key(entry.setting) && settings.get_uint(entry.setting) === 0 &&
-            JSON.stringify(settings.get_range(entry.setting).recursiveUnpack()[1]) === '[0,2]');
+            JSON.stringify(settings.get_range(entry.setting).recursiveUnpack()[1]) === '[0,9]');
     }
 
     const zeros = choiceMap(null, 0);
@@ -104,7 +123,7 @@ function run() {
     equalJson('por defecto: DEFAULT_PREFERENCES y lectura coinciden en cero', [preferences.DEFAULT_PREFERENCES.icons, defaults.icons], [zeros, zeros]);
     equalJson('resolveIcons sin datos conserva los iconos actuales', icons.resolveIcons(null), Object.fromEntries(EXPECTED.map(entry => [entry.key, glyphAt(entry, 0)])));
 
-    for (const entry of EXPECTED) for (const choice of [0, 1, 2]) {
+    for (const entry of EXPECTED) for (let choice = 0; choice < CHOICE_COUNT; choice++) {
         const settings = freshSettings();
         if (choice !== 0) settings.set_uint(entry.setting, choice);
         const read = preferences.readPreferences(new Gio.Settings({settings_schema: schema}));
@@ -117,18 +136,28 @@ function run() {
         else check(`${entry.setting}=${choice}: omite el icono vacío`, !Object.hasOwn(groups[0] ?? {}, 'icon'));
     }
 
-    const normalized = preferences.normalizePreferences({icons: {cpu: 9, cpuTemp: -1, ram: 'x', gpu: 1, gpuTemp: 2, vram: 1.5, net: 2}});
-    equalJson('normaliza elecciones válidas y descarta inválidas', normalized.icons, {cpu: 0, cpuTemp: 0, ram: 0, gpu: 1, gpuTemp: 2, vram: 0, net: 2});
+    const fullRange = {cpu: 3, cpuTemp: 4, ram: 5, gpu: 6, gpuTemp: 7, vram: 8, net: 9};
+    const fullSettings = freshSettings();
+    for (const entry of EXPECTED) fullSettings.set_uint(entry.setting, fullRange[entry.key]);
+    const fullRead = preferences.readPreferences(new Gio.Settings({settings_schema: schema}));
+    equalJson('las siete elecciones altas persisten juntas', fullRead.icons, fullRange);
+    equalJson('resolveIcons resuelve las siete elecciones altas', icons.resolveIcons(fullRead.icons),
+        Object.fromEntries(EXPECTED.map(entry => [entry.key, glyphAt(entry, fullRange[entry.key])])));
 
-    const allSecond = Object.fromEntries(EXPECTED.map(entry => [entry.key, 2]));
-    const chosen = preferences.normalizePreferences({icons: allSecond});
+    const normalized = preferences.normalizePreferences({icons: {cpu: 10, cpuTemp: -1, ram: 'x', gpu: 9, gpuTemp: 2, vram: 1.5, net: 10}});
+    equalJson('normaliza índice 9 válido y descarta inválidos como 10', normalized.icons, {cpu: 0, cpuTemp: 0, ram: 0, gpu: 9, gpuTemp: 2, vram: 0, net: 0});
+    equalJson('el índice 10 vuelve al icono por defecto', icons.resolveIcons({cpu: 10, gpu: 9}),
+        Object.fromEntries(EXPECTED.map(entry => [entry.key, glyphAt(entry, entry.key === 'gpu' ? 9 : 0)])));
+
+    const allNine = Object.fromEntries(EXPECTED.map(entry => [entry.key, 9]));
+    const chosen = preferences.normalizePreferences({icons: allNine});
     const defaultFull = panel.formatPanelGroups(FULL_SAMPLE, FULL_RATES, null);
     const chosenFull = panel.formatPanelGroups(FULL_SAMPLE, FULL_RATES, chosen);
     equalJson('elegir iconos no cambia textos, avisos ni NET', stripIcons(chosenFull), stripIcons(defaultFull));
-    equalJson('todo oculto con iconos elegidos no deja grupos', panel.formatPanelGroups(FULL_SAMPLE, FULL_RATES, preferences.normalizePreferences({icons: allSecond, visible: hideAll})), []);
+    equalJson('todo oculto con iconos elegidos no deja grupos', panel.formatPanelGroups(FULL_SAMPLE, FULL_RATES, preferences.normalizePreferences({icons: allNine, visible: hideAll})), []);
     equalJson('sin sensores ni tasas no aparecen grupos con iconos elegidos', panel.formatPanelGroups({}, null, chosen), []);
     equalJson('sin tasas no aparece NET aunque tenga icono elegido', panel.formatPanelGroups(FULL_SAMPLE, null, chosen).filter(g => g.label === 'NET'), []);
-    equalJson('un sensor parcial solo muestra su grupo con el icono elegido', panel.formatPanelGroups({cpu: 7}, null, chosen), [{icon: glyphAt(EXPECTED[0], 2), label: 'CPU', value: '7%'}]);
+    equalJson('un sensor parcial solo muestra su grupo con el icono elegido', panel.formatPanelGroups({cpu: 7}, null, chosen), [{icon: glyphAt(EXPECTED[0], 9), label: 'CPU', value: '7%'}]);
 
     equalJson('formatGroups usa el icono de la métrica presente, no la posición', metrics.formatGroups({gpu: {util: 20}}, {cpu: '\uf4bc', gpu: '\u{f08ae}'}), [{icon: '\u{f08ae}', label: 'VGA', value: '20%'}]);
 

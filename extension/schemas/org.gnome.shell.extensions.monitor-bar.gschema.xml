@@ -88,5 +88,87 @@
       <summary>Mostrar subida de red</summary>
       <description>Muestra la velocidad de subida en el grupo NET.</description>
     </key>
+    <key name="refresh-seconds" type="s">
+      <choices>
+        <choice value="1"/>
+        <choice value="2"/>
+        <choice value="3"/>
+        <choice value="5"/>
+        <choice value="6"/>
+        <choice value="10"/>
+        <choice value="15"/>
+        <choice value="30"/>
+      </choices>
+      <default>'5'</default>
+      <summary>Intervalo de actualización</summary>
+      <description>Cada cuántos segundos se actualizan la barra y el panel.</description>
+    </key>
+    <key name="history-seconds" type="s">
+      <choices>
+        <choice value="30"/>
+        <choice value="60"/>
+        <choice value="120"/>
+        <choice value="300"/>
+        <choice value="600"/>
+      </choices>
+      <default>'60'</default>
+      <summary>Duración del historial</summary>
+      <description>Tiempo que abarcan las gráficas de Último minuto.</description>
+    </key>
+    <key name="panel-layout" type="s">
+      <choices>
+        <choice value="summary"/>
+        <choice value="trends"/>
+        <choice value="compact"/>
+      </choices>
+      <default>'trends'</default>
+      <summary>Diseño del panel</summary>
+      <description>Resumen visual, Último minuto o Detalle compacto.</description>
+    </key>
+    <key name="detail-cpu" type="b">
+      <default>true</default>
+      <summary>Mostrar CPU en el panel</summary>
+      <description>Muestra CPU en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-cpu-temp" type="b">
+      <default>true</default>
+      <summary>Mostrar temperatura de CPU en el panel</summary>
+      <description>Muestra la temperatura de CPU en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-ram" type="b">
+      <default>true</default>
+      <summary>Mostrar RAM en el panel</summary>
+      <description>Muestra RAM en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-gpu" type="b">
+      <default>true</default>
+      <summary>Mostrar VGA en el panel</summary>
+      <description>Muestra VGA en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-gpu-temp" type="b">
+      <default>true</default>
+      <summary>Mostrar temperatura de VGA en el panel</summary>
+      <description>Muestra la temperatura de VGA en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-vram" type="b">
+      <default>true</default>
+      <summary>Mostrar VRAM en el panel</summary>
+      <description>Muestra VRAM en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-download" type="b">
+      <default>true</default>
+      <summary>Mostrar bajada de red en el panel</summary>
+      <description>Muestra la bajada de red en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-upload" type="b">
+      <default>true</default>
+      <summary>Mostrar subida de red en el panel</summary>
+      <description>Muestra la subida de red en el panel desplegable sin cambiar la barra.</description>
+    </key>
+    <key name="detail-disks" type="b">
+      <default>true</default>
+      <summary>Mostrar discos en el panel</summary>
+      <description>Muestra los discos en el panel desplegable sin cambiar la barra.</description>
+    </key>
   </schema>
 </schemalist>

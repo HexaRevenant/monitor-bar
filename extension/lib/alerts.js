@@ -82,17 +82,29 @@ export function valueMarkup(value, alert) {
     return `<span foreground="${color}">${escapeMarkup(prefix)}</span>${escapeMarkup(suffix)}`;
 }
 
+/** El texto con formato de un grupo: un valor simple o varias partes (por
+ *  ejemplo, las dos direcciones de NET) unidas por un espacio. Las flechas
+ *  quedan planas y cada cifra numérica reutiliza `valueMarkup`. */
+function groupMarkup(group) {
+    if (!Array.isArray(group?.parts))
+        return valueMarkup(group?.value, group?.alert);
+
+    return group.parts.map(part =>
+        typeof part?.text === 'string'
+            ? escapeMarkup(part.text)
+            : valueMarkup(part?.value, part?.alert)).join(' ');
+}
+
 /** Aplica el texto y el aviso a un único St.Label de valor. Un WeakMap guarda
- *  lo último pintado en cada label: una muestra estable no vuelve a dibujar y
- *  un label nuevo (tras `_rebuild` o `refresh`) recibe de nuevo el aviso. */
+ *  el último markup pintado en cada label: una muestra estable no vuelve a
+ *  dibujar y un label nuevo (tras `_rebuild` o `refresh`) recibe de nuevo el
+ *  aviso. */
 export function paintValue(label, group) {
-    const text = String(group?.value ?? '');
-    const alert = alertLevel(group?.alert);
-    const state = `${alert ?? ''}\u0000${text}`;
-    if (painted.get(label) === state)
+    const markup = groupMarkup(group);
+    if (painted.get(label) === markup)
         return false;
 
-    label.clutter_text.set_markup(valueMarkup(text, alert));
-    painted.set(label, state);
+    label.clutter_text.set_markup(markup);
+    painted.set(label, markup);
     return true;
 }

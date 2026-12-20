@@ -1,14 +1,17 @@
 # monitor-bar
 
-CPU, temperaturas, RAM, GPU y VRAM **arriba a la izquierda de la barra
-superior**, siempre visibles, en una sola línea:
+CPU, temperaturas, RAM, GPU, VRAM y velocidad de red **arriba a la izquierda
+de la barra superior**, siempre visibles, en una sola línea:
 
 ```
- CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G
+ CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G │ NET ↓ 8.4M/s ↑ 488K/s
 ```
 
 Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; el texto
-(`CPU`, `RAM`, `VGA`, `VRAM`) y los valores usan la fuente del panel.
+(`CPU`, `RAM`, `VGA`, `VRAM`), el prefijo `NET` y los valores usan la fuente del
+panel. La red va al final en un solo grupo sin icono; la app y
+`tools/live.js --once` conservan la misma línea de texto plano sin NET ni
+markup.
 
 ## Qué mide y de dónde sale
 
@@ -18,7 +21,7 @@ Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; el texto
 | RAM usada / total | `/proc/meminfo`: total − disponible |
 | GPU % y VRAM | `nvidia-smi --query-gpu=...` (utilización, memoria usada y total) |
 | Temperaturas (CPU/GPU) | `hwmon` (`coretemp` y compañía) y `nvidia-smi` |
-| Red bajada / subida | `/proc/net/dev`, suma de las interfaces sin loopback |
+| Red bajada / subida | `/proc/net/dev`, suma de las interfaces sin loopback; delta entre muestras en segundos reales, abreviado en bytes por segundo con `/s` |
 
 Sin daemon ni servicio: el shell muestrea cada 2 segundos mientras la extensión
 está activa. `nvidia-smi` corre en segundo plano y, si la consulta anterior
@@ -40,10 +43,16 @@ presentación; en memoria, la fracción usada/total real, no la cifra redondeada
 | RAM o VRAM usada | ≥ 80 % | ≥ 95 % |
 | Temperatura de CPU | ≥ 75 °C | ≥ 90 °C |
 | Temperatura de GPU | ≥ 70 °C | ≥ 85 °C |
+| Red: bajada o subida | ≥ 75 % de su máximo | ≥ 90 % de su máximo |
 
-Los umbrales son inclusivos y las cifras vuelven al blanco al bajarlos. Colores
-y umbrales viven en `extension/lib/alerts.js`, no en `stylesheet.css`: cambiarlos
-pide cerrar y volver a entrar a la sesión, igual que el resto del JavaScript.
+Los umbrales son inclusivos y las cifras vuelven al blanco al bajarlos. En la
+red cada dirección usa su propio máximo en Mbps decimales (1 Mbps = 125000
+bytes/s), con 940 Mbps por defecto: el 75 % son 705 Mbps (88 125 000 bytes/s) y
+el 90 % son 846 Mbps (105 750 000 bytes/s). El aviso se decide con la tasa real
+antes de abreviarla; las flechas `↓`/`↑`, la unidad `M/s` o `K/s` y la cifra de
+la otra dirección no cambian de color. Colores y umbrales viven en
+`extension/lib/alerts.js`, no en `stylesheet.css`: cambiarlos pide cerrar y
+volver a entrar a la sesión, igual que el resto del JavaScript.
 
 ## Por qué una extensión
 
@@ -146,9 +155,11 @@ panel.
 icono de base de datos. Cada indicador es un `St.BoxLayout` con un label para el
 icono, otro para el texto (`CPU`, `RAM`, `VGA`, `VRAM`) y otro para el valor:
 el hueco lo fija el `padding-right` del icono y del texto en el CSS, así que no
-depende de contar espacios ni de que un glifo desborde su celda. St 51 no aplica
-`spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese aire va como
-padding.
+depende de contar espacios ni de que un glifo desborde su celda. El grupo NET no
+lleva icono: no crea el label vacío ni su padding y usa las flechas `↓` y `↑`
+en el mismo label de valor, con cada cifra coloreada por separado. St 51 no
+aplica `spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese aire va
+como padding.
 
 ## Ajustar el aspecto sin cerrar sesión
 
@@ -181,9 +192,10 @@ desde JavaScript y reiniciar sesión, lo que rompería la recarga en vivo. Todo
 el aspecto vive en el CSS y se recarga en vivo, sin cerrar sesión.
 
 Cada indicador es un `St.BoxLayout` con un label para el icono (`Symbols Nerd
-Font`), otro para el texto y otro para el valor (la fuente del panel); entre
-grupos va el separador tenue. El hueco no depende de contar espacios en una cadena ni del ancho del
-glifo.
+Font`), otro para el texto y otro para el valor (la fuente del panel); NET omite
+el icono y dibuja sus dos direcciones en un solo valor. Entre grupos va el
+separador tenue. El hueco no depende de contar espacios en una cadena ni del
+ancho del glifo.
 
 Lo que **no** se recarga es el JavaScript. Desde GNOME 45 el shell importa los
 módulos de una extensión una sola vez por sesión (`// Extensions can only be
@@ -208,11 +220,13 @@ reemplazo: dicen cuánto ocupa cada grupo y cada separador, sin abrir nada.
 
 ```bash
 gjs -m test/metrics.test.js
-gjs -m test/stylesheet.test.js   # sintaxis del CSS y clases que usa la barra
+gjs -m test/network.test.js     # grupo NET, umbrales por dirección y markup
+gjs -m test/stylesheet.test.js  # sintaxis del CSS y clases que usa la barra
 ./test/vivo.sh                  # la recarga en caliente, medida en un shell real
 ./test/carga.sh                 # la extensión carga sin errores en un shell headless
 ```
 
 Cubre los parsers con muestras sintéticas (incluido contador de CPU e interfaz
-de red que se reinician), el formato de la línea, los iconos y una lectura real
-de `/proc` y `hwmon` en esta máquina.
+de red que se reinician), el formato de la línea, el grupo NET con sus umbrales
+independientes, los iconos y una lectura real de `/proc` y `hwmon` en esta
+máquina.

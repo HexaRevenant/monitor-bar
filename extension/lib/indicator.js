@@ -1,13 +1,14 @@
 /** El botón de la barra: un grupo por indicador, con icono y valor separados.
  *
- *  Cada grupo es un St.BoxLayout con tres labels: el icono va en «Symbols Nerd
- *  Font» (sus glifos PUA caben dentro de su avance), el texto nombra el dato y
- *  el valor usa la fuente del panel; si hay aviso, solo el prefijo numérico del
- *  valor se pinta con el color del aviso en el mismo label. El aire entre
- *  ellos es el `padding-right` de `.monitor-bar-icon` y `.monitor-bar-label`
- *  en stylesheet.css, así no depende del espacio de la fuente ni de que un
- *  glifo se desborde hacia el número. Entre grupos va un separador tenue con
- *  su propio padding, también en el CSS.
+ *  Cada grupo es un St.BoxLayout: el icono va en «Symbols Nerd Font» (sus
+ *  glifos PUA caben dentro de su avance), el texto nombra el dato y el valor usa
+ *  la fuente del panel; si hay aviso, solo el prefijo numérico del valor se
+ *  pinta con el color del aviso en el mismo label. El grupo final NET no lleva
+ *  icono ni su padding: dibuja sus dos direcciones en un solo label de valor.
+ *  El aire entre ellos es el `padding-right` de `.monitor-bar-icon` y
+ *  `.monitor-bar-label` en stylesheet.css, así no depende del espacio de la
+ *  fuente ni de que un glifo se desborde hacia el número. Entre grupos va un
+ *  separador tenue con su propio padding, también en el CSS.
  */
 
 import Clutter from 'gi://Clutter';
@@ -24,6 +25,21 @@ const ICON_CLASS = 'monitor-bar-icon';
 const LABEL_CLASS = 'monitor-bar-label';
 const VALUE_CLASS = 'monitor-bar-value';
 const SEPARATOR_CLASS = 'monitor-bar-separator';
+
+function hasIcon(group) {
+    return typeof group?.icon === 'string' && group.icon !== '';
+}
+
+function validGroup(group) {
+    if (!group || typeof group.label !== 'string' || group.label === '')
+        return false;
+    if (Array.isArray(group.parts)) {
+        return group.parts.length > 0 && group.parts.every(part =>
+            part && ((typeof part.text === 'string' && part.text !== '') ||
+                (typeof part.value === 'string' && part.value !== '')));
+    }
+    return hasIcon(group) && typeof group.value === 'string' && group.value !== '';
+}
 
 // `GObject.registerClass` es obligatorio: una subclase de `PanelMenu.Button` sin
 // registrar no tiene GType y el shell falla con «Tried to construct an object
@@ -43,19 +59,21 @@ class MonitorIndicator extends PanelMenu.Button {
         this._values = [];
     }
 
-    /** Recibe los grupos de `formatGroups` ({icon, label, value}). Si cambió la
-     *  cantidad, se rearman los hijos; si no, solo se reescribe lo que cambió. */
+    /** Recibe los grupos de `formatGroups` ({icon, label, value}) y el grupo
+     *  compuesto sin icono de NET ({label, parts}). Si cambió la cantidad o la
+     *  presencia de icono, se rearman los hijos; si no, solo se reescribe lo
+     *  que cambió. */
     setGroups(groups) {
-        const list = (groups ?? []).filter(group =>
-            group && typeof group.icon === 'string' && group.icon !== '' &&
-            typeof group.label === 'string' && group.label !== '' &&
-            typeof group.value === 'string' && group.value !== '');
+        const list = (groups ?? []).filter(validGroup);
         if (!this._box)
             return;
 
         this._last = list;
+        const sameShape = this._icons.length === list.length &&
+            list.every((group, index) =>
+                Boolean(this._icons[index]) === hasIcon(group));
 
-        if (this._icons.length !== list.length)
+        if (!sameShape)
             this._rebuild(list);
         else
             this._write(list);
@@ -109,18 +127,22 @@ class MonitorIndicator extends PanelMenu.Button {
                 style_class: GROUP_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            const icon = new St.Label({
-                text: list[index].icon,
-                style_class: ICON_CLASS,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
+            let icon = null;
+            if (hasIcon(list[index])) {
+                icon = new St.Label({
+                    text: list[index].icon,
+                    style_class: ICON_CLASS,
+                    y_align: Clutter.ActorAlign.CENTER,
+                });
+                group.add_child(icon);
+            }
             const label = new St.Label({
                 text: list[index].label,
                 style_class: LABEL_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
             const value = new St.Label({
-                text: list[index].value,
+                text: typeof list[index].value === 'string' ? list[index].value : '',
                 style_class: VALUE_CLASS,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -135,7 +157,6 @@ class MonitorIndicator extends PanelMenu.Button {
                     text.set_attributes(attrs);
                 }
             });
-            group.add_child(icon);
             group.add_child(label);
             group.add_child(value);
             this._box.add_child(group);

@@ -17,6 +17,7 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {MonitorIndicator} from './lib/indicator.js';
 import * as metrics from './lib/metrics.js';
+import {formatNetGroup} from './lib/network.js';
 import {readFile, readGpu, readHwmonCpuTemps} from './lib/system.js';
 
 const INTERVAL_MS = 2000;
@@ -36,6 +37,8 @@ export default class MonitorBarExtension extends Extension {
         this._cpu = null;
         this._gpu = null;
         this._gpuPending = null;
+        this._net = null;
+        this._netSampledAt = null;
         this._enabled = true;
 
         this._tick();
@@ -78,6 +81,8 @@ export default class MonitorBarExtension extends Extension {
         this._cancellable?.cancel();
         this._cancellable = null;
         this._gpuPending = null;
+        this._net = null;
+        this._netSampledAt = null;
 
         this._stylesheetMonitor?.cancel();
         this._stylesheetMonitor = null;
@@ -111,21 +116,32 @@ export default class MonitorBarExtension extends Extension {
         if (!this._enabled)
             return;
 
+        const now = GLib.get_monotonic_time() / 1e6;
         const cpu = metrics.parseCpuStat(readFile('/proc/stat'));
+        const currentNet = metrics.parseNetDev(readFile('/proc/net/dev'));
+        const elapsed = this._netSampledAt === null
+            ? 0 : now - this._netSampledAt;
 
         // La GPU se consulta aparte: si la anterior sigue en vuelo, se usa la
         // última lectura en vez de encadenar procesos de nvidia-smi.
         if (!this._gpuPending)
             this._queryGpu();
 
-        this._indicator?.setGroups(metrics.formatGroups({
+        const groups = metrics.formatGroups({
             cpu: metrics.cpuPercent(this._cpu, cpu),
             memory: metrics.parseMeminfo(readFile('/proc/meminfo')),
             gpu: this._gpu,
             cpuTemp: metrics.pickCpuTemp(readHwmonCpuTemps()),
-        }));
+        });
+        const netGroup = formatNetGroup(elapsed > 0
+            ? metrics.rates(this._net, currentNet, elapsed) : null);
+        if (netGroup)
+            groups.push(netGroup);
+        this._indicator?.setGroups(groups);
 
         this._cpu = cpu;
+        this._net = currentNet;
+        this._netSampledAt = now;
     }
 
     /** El aspecto vive en stylesheet.css, que el shell carga al activar la

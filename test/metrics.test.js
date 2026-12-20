@@ -404,6 +404,17 @@ equal('sin GPU ni temperatura no deja huecos',
 equal('sin ningún dato la línea queda vacía', metrics.formatLine({}), '');
 equal('no rompe con entradas nulas', metrics.formatLine({cpu: null, memory: null, gpu: null, cpuTemp: null, net: null}), '');
 
+// La red es un grupo propio del panel: app.js y tools/live.js conservan la
+// misma línea de texto plano, sin NET ni markup.
+const sampleWithNet = {...sample, net: {down: 8808038, up: 500000}};
+equal('la red no cambia la línea plana compartida con app.js y tools/live.js',
+    metrics.formatLine(sampleWithNet), metrics.formatLine(sample));
+equal('formatGroups no agrega NET: el panel lo arma con su helper',
+    JSON.stringify(metrics.formatGroups(sampleWithNet)),
+    JSON.stringify(fullGroups));
+check('la línea plana no filtra markup',
+    !metrics.formatLine(sampleWithNet).includes('<span'));
+
 // --- Lectura real del sistema ---------------------------------------------
 // La extensión corre fuera del shell en este test: el mismo módulo que usa en
 // vivo. Verifica que las rutas existen en esta máquina.

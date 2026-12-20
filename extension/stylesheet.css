@@ -47,3 +47,240 @@
     color: rgba(255, 255, 255, 0.35);
     padding: 0 10px;
 }
+
+/* Último minuto: fondo y bordes externos del menú de GNOME. */
+.monitor-bar-details {
+    color: #ffffff;
+    padding: 4px 10px;
+}
+
+.monitor-bar-title {
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.monitor-bar-heading {
+    color: #d7dce2;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 7px 0 3px;
+}
+
+.monitor-bar-section {
+    margin-top: 7px;
+    padding-top: 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.monitor-bar-trend {
+    padding: 5px 0;
+}
+
+.monitor-bar-details .monitor-bar-icon {
+    font-size: 12px;
+    padding-right: 6px;
+}
+
+.monitor-bar-reading {
+    font-size: 13px;
+    padding-right: 5px;
+}
+
+.monitor-bar-current {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.monitor-bar-caption {
+    color: #c5cbd3;
+    font-size: 11.5px;
+    padding-top: 1px;
+}
+
+.monitor-bar-spark {
+    min-width: 134px;
+    min-height: 30px;
+}
+
+.monitor-bar-volume {
+    padding: 4px 10px 4px 0;
+}
+
+.monitor-bar-volume-right {
+    padding: 4px 0 4px 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.monitor-bar-volume .monitor-bar-current {
+    font-size: 15px;
+}
+
+/* Vistas alternativas del desplegable: resumen visual y detalle compacto. */
+.monitor-bar-alt {
+    color: #ffffff;
+}
+
+.monitor-bar-alt-group-top {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.monitor-bar-alt-heading-box {
+    padding: 0 0 4px;
+}
+
+.monitor-bar-alt-heading {
+    color: #b8c0c8;
+    font-size: 12.5px;
+    font-weight: bold;
+}
+
+.monitor-bar-alt-heading-icon,
+.monitor-bar-alt-icon {
+    color: #eef0f2;
+    font-family: "Hack Nerd Font, Symbols Nerd Font";
+    font-size: 12px;
+    padding-right: 6px;
+}
+
+.monitor-bar-alt-icon {
+    min-width: 1.2em;
+}
+
+.monitor-bar-alt-name {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: bold;
+    padding-right: 6px;
+}
+
+.monitor-bar-alt-volume-name {
+    padding-right: 3px;
+}
+
+.monitor-bar-alt-mount {
+    color: #b8c0c8;
+    font-size: 13px;
+}
+
+.monitor-bar-alt-state {
+    color: #b8c0c8;
+    font-size: 11.5px;
+    padding-right: 4px;
+}
+
+.monitor-bar-alt-value {
+    color: #ffffff;
+}
+
+.monitor-bar-alt-value-metric {
+    font-size: 19px;
+    font-weight: bold;
+    padding-left: 6px;
+}
+
+.monitor-bar-alt-value-sub {
+    font-size: 15px;
+    padding-left: 6px;
+}
+
+.monitor-bar-alt-value-mem {
+    font-size: 16px;
+    padding-left: 6px;
+}
+
+.monitor-bar-alt-value-net {
+    font-size: 18px;
+    font-weight: bold;
+    padding-top: 2px;
+}
+
+.monitor-bar-alt-value-disk {
+    font-size: 15px;
+    padding-left: 6px;
+}
+
+.monitor-bar-alt-value-now {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.monitor-bar-alt-subrow {
+    padding-top: 6px;
+}
+
+.monitor-bar-alt-metric {
+    padding-top: 5px;
+}
+
+.monitor-bar-alt-metric-gap {
+    padding-top: 9px;
+}
+
+.monitor-bar-alt-meter {
+    min-height: 4px;
+    margin-top: 6px;
+}
+
+.monitor-bar-alt-detail {
+    color: #b8c0c8;
+    font-size: 11.5px;
+    padding-top: 3px;
+}
+
+.monitor-bar-alt-disk-message {
+    padding-bottom: 2px;
+}
+
+.monitor-bar-alt-io {
+    color: #d7dce2;
+    font-size: 11px;
+    padding-top: 2px;
+}
+
+.monitor-bar-alt-col-left {
+    padding-right: 10px;
+}
+
+.monitor-bar-alt-col-right {
+    padding-left: 10px;
+    border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.monitor-bar-table-head {
+    padding: 6px 0;
+}
+
+.monitor-bar-table-header {
+    color: #c5cbd3;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.monitor-bar-table-row {
+    padding: 7px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.monitor-bar-alt-reading-title {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.monitor-bar-table-note,
+.monitor-bar-table-limits {
+    color: #c5cbd3;
+    font-size: 11px;
+}
+
+.monitor-bar-table-limits {
+    padding-left: 8px;
+}
+
+.monitor-bar-table-disks {
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}

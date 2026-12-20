@@ -1,0 +1,27 @@
+{
+  "title": "Solo color en las cifras",
+  "brief": "Tres ejemplos estáticos de la barra superior de GNOME: en cada uno solo cambia el color de las cifras que superan un umbral; iconos, etiquetas, unidades, separadores y el resto de los valores permanecen en blanco.",
+  "artboards": [
+    {
+      "file": "01-uso.html",
+      "title": "Uso de CPU y VGA",
+      "tradeoff": "Señala solo la carga de CPU y VGA; las temperaturas y la memoria quedan fuera de este ejemplo.",
+      "width": 1040,
+      "height": 56
+    },
+    {
+      "file": "02-temperatura.html",
+      "title": "Temperaturas de CPU y VGA",
+      "tradeoff": "Señala solo las temperaturas; el uso y la memoria permanecen en blanco aunque también tengan umbrales.",
+      "width": 1040,
+      "height": 56
+    },
+    {
+      "file": "03-memoria.html",
+      "title": "Memoria RAM y VRAM",
+      "tradeoff": "Señala solo la memoria usada; los totales y las unidades permanecen en blanco para no teñir el límite.",
+      "width": 1040,
+      "height": 56
+    }
+  ]
+}

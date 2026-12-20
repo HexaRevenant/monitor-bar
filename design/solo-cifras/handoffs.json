@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "03-memoria.html",
+  "handoffs": {
+    "03-memoria.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-20T15:56:44.179Z",
+      "startedAt": "2026-12-20T15:56:51.804Z",
+      "implementedAt": "2026-12-20T16:22:59.281Z",
+      "note": "GNOME Shell 51: cifras de uso, temperatura y memoria verificadas con muestras simuladas y captura real del panel. Los totales, unidades, iconos y etiquetas conservan el color del tema."
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "chosen": "02-tendencias.html",
+  "handoffs": {
+    "02-tendencias.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-20T18:46:48.408Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-20T18:46:52.874Z",
+      "feature": "odd/tasks/panel-detallado.md",
+      "note": "Diseño inicial verificado con datos reales en GNOME 51. Se puede cambiar en vivo a Resumen visual y Detalle compacto. Historial de 13 muestras en 60 s a 5 s por defecto. Capturas de las tres vistas: design/panel-detallado/capturas/paneles-gnome.png."
+    },
+    "03-tabla.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-20T18:08:01.690Z",
+      "startedAt": "2026-12-20T18:08:08.203Z",
+      "implementedAt": "2026-12-20T18:46:35.312Z",
+      "feature": "odd/tasks/panel-detallado.md",
+      "note": "Detalle compacto está disponible en Preferencias → Panel desplegable. Tabla nativa con cuatro columnas, límites compartidos con la barra y sección de volúmenes. Verificado en GNOME 51. Captura: design/panel-detallado/capturas/tabla.png."
+    },
+    "01-resumen.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-20T18:46:30.003Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-20T18:46:30.003Z",
+      "note": "Resumen visual está disponible en Preferencias → Panel desplegable. Barras de uso, red y discos comprobados en GNOME Shell 51, con desplazamiento en pantallas pequeñas. Captura: design/panel-detallado/capturas/resumen.png."
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Panel detallado de Monitor de la barra",
+  "brief": "Tres direcciones interactivas para el panel desplegable de Monitor de la barra en GNOME Shell: lecturas del sistema y dos discos locales de ejemplo con espacio usado, libre, total, porcentaje y actividad de lectura y escritura; iconos elegidos, avisos de color solo en las cifras, muestras cada 5 s, teclado y adaptación a ventanas estrechas.",
+  "feature": "odd/tasks/panel-detallado.md",
+  "artboards": [
+    {
+      "file": "01-resumen.html",
+      "title": "Resumen visual",
+      "tradeoff": "Lectura inmediata por secciones con medidores proporcionales, incluidos los discos locales; muestra el estado actual pero no la evolución reciente.",
+      "width": 1080,
+      "height": 780
+    },
+    {
+      "file": "02-tendencias.html",
+      "title": "Último minuto",
+      "tradeoff": "Añade la evolución de cada lectura y del uso de los discos durante 60 s con trece puntos cada 5 s; ocupa más atención visual y exige conservar el histórico.",
+      "width": 1080,
+      "height": 780
+    },
+    {
+      "file": "03-tabla.html",
+      "title": "Detalle compacto",
+      "tradeoff": "Máxima densidad y comparación explícita con umbrales, capacidad y actividad de los discos; resulta menos inmediata de un vistazo que los medidores o las tendencias.",
+      "width": 1080,
+      "height": 780
+    }
+  ]
+}

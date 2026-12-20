@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Último minuto · Monitor de la barra</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --shell: #000000;
+      --surface: #1e1e1e;
+      --ink: #ffffff;
+      --muted: #b8c0c8;
+      --line: rgba(255, 255, 255, 0.12);
+      --track: rgba(255, 255, 255, 0.16);
+      --amber: #ffb020;
+      --red: #ff6b6b;
+      --focus: #99c1f1;
+      --sans: "Adwaita Sans", "Cantarell", "Ubuntu", "Noto Sans", system-ui, sans-serif;
+      --nerd: "Hack Nerd Font", "Symbols Nerd Font", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #0a1a23;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Escritorio tranquilo de fondo */
+    .desktop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 560px at 76% 18%, rgba(80, 143, 151, 0.5), transparent 68%),
+        radial-gradient(820px 620px at 18% 88%, rgba(32, 93, 111, 0.62), transparent 70%),
+        radial-gradient(640px 440px at 94% 78%, rgba(191, 133, 92, 0.18), transparent 72%),
+        linear-gradient(155deg, #07161e 0%, #0f2934 48%, #091821 100%);
+    }
+    .desktop::before {
+      content: "";
+      position: absolute;
+      inset: 8% -12% auto 38%;
+      height: 62%;
+      border-radius: 50%;
+      background: linear-gradient(150deg, rgba(154, 205, 204, 0.2), rgba(154, 205, 204, 0) 62%);
+      transform: rotate(-21deg);
+      filter: blur(8px);
+    }
+    .desktop::after {
+      content: "";
+      position: absolute;
+      left: -8%;
+      right: -8%;
+      bottom: -22%;
+      height: 50%;
+      border-radius: 50% 50% 0 0 / 42% 42% 0 0;
+      background: linear-gradient(180deg, rgba(14, 45, 58, 0.82), rgba(6, 18, 26, 0.96));
+      box-shadow: 0 -24px 60px rgba(70, 132, 143, 0.12);
+    }
+
+    /* Barra superior de GNOME Shell */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 50;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--shell);
+      color: var(--ink);
+      font-size: 13px;
+      user-select: none;
+    }
+    .bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+    .bar-activities { padding: 0 4px; white-space: nowrap; }
+    .trigger {
+      appearance: none;
+      border: 0;
+      margin: 0;
+      padding: 0 6px;
+      height: 26px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: background-color 120ms ease;
+    }
+    .trigger::-webkit-scrollbar { display: none; }
+    .trigger:hover { background: rgba(255, 255, 255, 0.1); }
+    .trigger[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); }
+    .trigger:active { background: rgba(255, 255, 255, 0.22); }
+    .trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .bar-metrics { display: flex; align-items: center; flex: none; font-size: 11px; line-height: 1; }
+    .bgroup { display: flex; align-items: center; }
+    .bicon, .icon {
+      font-family: var(--nerd);
+      font-weight: 400;
+      font-style: normal;
+      line-height: 1;
+    }
+    .bicon { font-size: 11px; min-width: 1.2em; padding-right: 4px; text-align: center; }
+    .blabel { padding-right: 4px; }
+    .bval { display: inline-block; min-width: 3em; font-variant-numeric: tabular-nums; }
+    .bsep { flex: none; padding: 0 6px; color: rgba(255, 255, 255, 0.35); }
+    .num { font-variant-numeric: tabular-nums; }
+    .alert-amber { color: var(--amber); }
+    .alert-red { color: var(--red); }
+    .bar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; flex: none; }
+    .bar-clock { white-space: nowrap; padding: 0 4px; }
+    .bar-status { display: flex; align-items: center; gap: 9px; padding-right: 2px; }
+    .bar-status svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Menú emergente anclado */
+    .panel {
+      position: fixed;
+      top: 40px;
+      left: 230px;
+      z-index: 40;
+      width: 452px;
+      max-width: calc(100vw - 16px);
+      color: var(--ink);
+    }
+    .panel[hidden] { display: none; }
+    .panel-arrow {
+      position: absolute;
+      top: -7px;
+      left: var(--arrow-left, 50%);
+      width: 16px;
+      height: 8px;
+      transform: translateX(-50%);
+      background: var(--surface);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .panel-surface {
+      position: relative;
+      z-index: 1;
+      max-height: calc(100vh - 78px);
+      max-height: calc(100dvh - 78px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px 18px 14px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.35);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+    }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .panel-meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+    .group + .group { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 11px; }
+    .group-title {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .trend-row {
+      display: grid;
+      grid-template-columns: 98px 162px 134px;
+      grid-template-areas: "label value spark";
+      column-gap: 10px;
+      align-items: center;
+      padding: 5px 0;
+    }
+    .t-label {
+      grid-area: label;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .icon {
+      flex: none;
+      display: inline-block;
+      width: 15px;
+      color: #eef0f2;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .t-value { grid-area: value; min-width: 0; }
+    .t-now {
+      display: block;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .t-now .strong { font-weight: 600; }
+    .t-now.mem { font-weight: 500; }
+    .t-now .unit { font-size: 12.5px; font-weight: 500; color: var(--ink); }
+    .t-now .arrow { font-weight: 500; }
+    .t-sub { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.3; }
+    .spark {
+      grid-area: spark;
+      display: block;
+      width: 134px;
+      height: 30px;
+      overflow: visible;
+    }
+    .spark-area { fill: rgba(255, 255, 255, 0.07); }
+    .spark-line {
+      fill: none;
+      stroke: #e8ebef;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .spark-dot { fill: #ffffff; }
+    .mount { color: var(--muted); font-weight: 500; }
+    .disk-trends { display: grid; grid-template-columns: 1fr 1fr; }
+    .disk-trend:first-child { padding-right: 12px; }
+    .disk-trend + .disk-trend { padding-left: 12px; border-left: 1px solid var(--line); }
+    .disk-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .disk-now {
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .disk-now .strong { font-weight: 600; }
+    .disk-trend .t-sub { margin-top: 2px; }
+    .disk-spark { display: block; width: 194px; max-width: 100%; height: 28px; margin-top: 4px; overflow: visible; }
+    .io { margin: 4px 0 0; color: #d7dce2; font-size: 11px; line-height: 1.35; }
+
+    .demo-note {
+      position: fixed;
+      right: 16px;
+      bottom: 12px;
+      z-index: 20;
+      margin: 0;
+      color: #e4e9ee;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    @media (max-width: 1060px) { .bar-clock { display: none; } }
+    @media (max-width: 960px) { .bar-right { display: none; } }
+    @media (max-width: 880px) {
+      .bar-activities { display: none; }
+      .bar-left { flex: 1 1 auto; }
+      .topbar { padding: 0 6px; }
+    }
+    @media (max-width: 470px) {
+      .trend-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "label value" "spark spark";
+        row-gap: 4px;
+        padding: 7px 0;
+      }
+      .t-label { white-space: normal; }
+      .t-value { text-align: right; }
+      .spark { justify-self: start; }
+      .disk-trends { display: block; }
+      .disk-trend:first-child { padding-right: 0; }
+      .disk-trend + .disk-trend { margin-top: 10px; padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .trigger { transition: none; }
+    }
+  </style>
+</head>
+<body data-artboard="tendencias">
+  <div class="desktop" aria-hidden="true"></div>
+
+  <header class="topbar" aria-label="Barra superior">
+    <div class="bar-left">
+      <span class="bar-activities" aria-hidden="true">Actividades</span>
+      <button id="monitor-trigger" class="trigger" type="button" aria-expanded="true" aria-controls="monitor-panel">
+        <span class="sr-only">Monitor de la barra: CPU 82%, alerta ámbar; temperatura de CPU 55 °C; RAM 33.4 de 61 GiB; VGA 24%; temperatura de VGA 86 °C, alerta roja; VRAM 9.2 de 16 GiB; red: bajada 88 MiB/s, alerta ámbar; subida 105 MiB/s, alerta roja. Mostrar u ocultar el detalle.</span>
+        <span class="bar-metrics" aria-hidden="true">
+          <span class="bgroup"><span class="bicon">&#xf2db;</span><span class="blabel">CPU</span><span class="bval"><span class="num alert-amber">82</span>%</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf2c9;</span><span class="blabel">CPU</span><span class="bval">55°</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf1c0;</span><span class="blabel">RAM</span><span class="bval">33.4/61G</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf26c;</span><span class="blabel">VGA</span><span class="bval">24%</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf2c9;</span><span class="blabel">VGA</span><span class="bval"><span class="num alert-red">86</span>°</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf233;</span><span class="blabel">VRAM</span><span class="bval">9.2/16G</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf108;</span><span class="blabel">NET</span><span class="bval">↓ <span class="num alert-amber">88</span>M/s ↑ <span class="num alert-red">105</span>M/s</span></span>
+        </span>
+      </button>
+    </div>
+    <div class="bar-right" aria-hidden="true">
+      <span class="bar-clock">20 dic 14:32</span>
+      <div class="bar-status">
+        <svg viewBox="0 0 16 16" focusable="false"><path d="M1.8 5.9a8.6 8.6 0 0 1 12.4 0M4.2 8.5a5 5 0 0 1 7.6 0M6.7 11a1.8 1.8 0 0 1 2.6 0"/><circle cx="8" cy="13.1" r=".9" fill="currentColor" stroke="none"/></svg>
+        <svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.1h2.3L8 3.3v9.4L4.8 9.9H2.5z"/><path d="M10.4 5.9a3 3 0 0 1 0 4.2M12.2 4.1a5.5 5.5 0 0 1 0 7.8"/></svg>
+        <svg viewBox="0 0 16 16" focusable="false"><rect x="1.4" y="4.4" width="11.6" height="7.2" rx="1.8"/><path d="M14.2 6.4v3.2"/><rect x="2.8" y="5.8" width="8" height="4.4" rx=".8" fill="currentColor" stroke="none"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="monitor-panel" role="region" aria-labelledby="panel-title">
+      <div class="panel-arrow" aria-hidden="true"></div>
+      <div class="panel-surface">
+        <header class="panel-head">
+          <h2 class="panel-title" id="panel-title">Último minuto</h2>
+          <span class="panel-meta">Cada 5 s</span>
+        </header>
+
+        <section class="group" aria-labelledby="g-cpu">
+          <h3 class="group-title" id="g-cpu">Procesador y memoria</h3>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf2db;</span>CPU</span>
+            <div class="t-value">
+              <span class="t-now"><span class="num alert-amber">82</span>%</span>
+              <span class="t-sub">Alerta ámbar</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Uso de CPU en los últimos 60 s; termina en 82%" focusable="false">
+              <path class="spark-area" d="M3 26 L3 21.9 L13.5 23.3 L24 20.5 L34.5 18.4 L45 19.1 L55.5 16.4 L66 14.3 L76.5 15 L87 12.3 L97.5 10.2 L108 10.9 L118.5 8.8 L129 8.1 L129 26 Z"/>
+              <path class="spark-line" d="M3 21.9 L13.5 23.3 L24 20.5 L34.5 18.4 L45 19.1 L55.5 16.4 L66 14.3 L76.5 15 L87 12.3 L97.5 10.2 L108 10.9 L118.5 8.8 L129 8.1"/>
+              <circle class="spark-dot" cx="129" cy="8.1" r="2.2"/>
+            </svg>
+          </div>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf2c9;</span>Temp. CPU</span>
+            <div class="t-value">
+              <span class="t-now">55 °C</span>
+              <span class="t-sub">Normal</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Temperatura de CPU en los últimos 60 s; termina en 55 °C" focusable="false">
+              <path class="spark-area" d="M3 26 L3 17.8 L13.5 15 L24 17.8 L34.5 15 L45 15 L55.5 17.8 L66 15 L76.5 12.3 L87 15 L97.5 15 L108 12.3 L118.5 15 L129 12.3 L129 26 Z"/>
+              <path class="spark-line" d="M3 17.8 L13.5 15 L24 17.8 L34.5 15 L45 15 L55.5 17.8 L66 15 L76.5 12.3 L87 15 L97.5 15 L108 12.3 L118.5 15 L129 12.3"/>
+              <circle class="spark-dot" cx="129" cy="12.3" r="2.2"/>
+            </svg>
+          </div>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf1c0;</span>RAM</span>
+            <div class="t-value">
+              <span class="t-now mem"><span class="strong">33.4</span>/61 GiB</span>
+              <span class="t-sub">27.6 libres · 55%</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="RAM usada en los últimos 60 s; termina en 33.4 de 61 GiB" focusable="false">
+              <path class="spark-area" d="M3 26 L3 19.2 L13.5 18.5 L24 18.1 L34.5 17.6 L45 17.2 L55.5 16.5 L66 16.1 L76.5 15.9 L87 15.2 L97.5 15 L108 14.6 L118.5 14.1 L129 13.2 L129 26 Z"/>
+              <path class="spark-line" d="M3 19.2 L13.5 18.5 L24 18.1 L34.5 17.6 L45 17.2 L55.5 16.5 L66 16.1 L76.5 15.9 L87 15.2 L97.5 15 L108 14.6 L118.5 14.1 L129 13.2"/>
+              <circle class="spark-dot" cx="129" cy="13.2" r="2.2"/>
+            </svg>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-gpu">
+          <h3 class="group-title" id="g-gpu">Gráfica y VRAM</h3>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf26c;</span>VGA</span>
+            <div class="t-value">
+              <span class="t-now">24%</span>
+              <span class="t-sub">Normal</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Uso de VGA en los últimos 60 s; termina en 24%" focusable="false">
+              <path class="spark-area" d="M3 26 L3 23 L13.5 20 L24 22 L34.5 17 L45 14 L55.5 11 L66 13 L76.5 9 L87 12 L97.5 15 L108 13 L118.5 16 L129 14 L129 26 Z"/>
+              <path class="spark-line" d="M3 23 L13.5 20 L24 22 L34.5 17 L45 14 L55.5 11 L66 13 L76.5 9 L87 12 L97.5 15 L108 13 L118.5 16 L129 14"/>
+              <circle class="spark-dot" cx="129" cy="14" r="2.2"/>
+            </svg>
+          </div>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf2c9;</span>Temp. VGA</span>
+            <div class="t-value">
+              <span class="t-now"><span class="num alert-red">86</span> °C</span>
+              <span class="t-sub">Alerta roja</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Temperatura de VGA en los últimos 60 s; termina en 86 °C" focusable="false">
+              <path class="spark-area" d="M3 26 L3 20.5 L13.5 19.1 L24 17.8 L34.5 17.8 L45 15 L55.5 16.4 L66 13.6 L76.5 12.3 L87 12.3 L97.5 10.9 L108 10.9 L118.5 9.5 L129 9.5 L129 26 Z"/>
+              <path class="spark-line" d="M3 20.5 L13.5 19.1 L24 17.8 L34.5 17.8 L45 15 L55.5 16.4 L66 13.6 L76.5 12.3 L87 12.3 L97.5 10.9 L108 10.9 L118.5 9.5 L129 9.5"/>
+              <circle class="spark-dot" cx="129" cy="9.5" r="2.2"/>
+            </svg>
+          </div>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf233;</span>VRAM</span>
+            <div class="t-value">
+              <span class="t-now mem"><span class="strong">9.2</span>/16 GiB</span>
+              <span class="t-sub">6.8 libres · 58%</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="VRAM usada en los últimos 60 s; termina en 9.2 de 16 GiB" focusable="false">
+              <path class="spark-area" d="M3 26 L3 18.1 L13.5 17.6 L24 17.2 L34.5 17 L45 16.5 L55.5 16.1 L66 15.9 L76.5 15.4 L87 15 L97.5 14.8 L108 14.6 L118.5 14.1 L129 13.9 L129 26 Z"/>
+              <path class="spark-line" d="M3 18.1 L13.5 17.6 L24 17.2 L34.5 17 L45 16.5 L55.5 16.1 L66 15.9 L76.5 15.4 L87 15 L97.5 14.8 L108 14.6 L118.5 14.1 L129 13.9"/>
+              <circle class="spark-dot" cx="129" cy="13.9" r="2.2"/>
+            </svg>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-net">
+          <h3 class="group-title" id="g-net">Red</h3>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf108;</span>Bajada</span>
+            <div class="t-value">
+              <span class="t-now"><span class="arrow">↓</span> <span class="num alert-amber">88</span> <span class="unit">MiB/s</span></span>
+              <span class="t-sub">Alerta ámbar · 738/940 Mbps</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Bajada de red en los últimos 60 s; termina en 88 MiB/s" focusable="false">
+              <path class="spark-area" d="M3 26 L3 21.2 L13.5 20.3 L24 18.5 L34.5 17.6 L45 15.9 L55.5 14.6 L66 15.4 L76.5 13.2 L87 11.9 L97.5 11 L108 12.4 L118.5 9.7 L129 9.1 L129 26 Z"/>
+              <path class="spark-line" d="M3 21.2 L13.5 20.3 L24 18.5 L34.5 17.6 L45 15.9 L55.5 14.6 L66 15.4 L76.5 13.2 L87 11.9 L97.5 11 L108 12.4 L118.5 9.7 L129 9.1"/>
+              <circle class="spark-dot" cx="129" cy="9.1" r="2.2"/>
+            </svg>
+          </div>
+
+          <div class="trend-row">
+            <span class="t-label"><span class="icon" aria-hidden="true">&#xf108;</span>Subida</span>
+            <div class="t-value">
+              <span class="t-now"><span class="arrow">↑</span> <span class="num alert-red">105</span> <span class="unit">MiB/s</span></span>
+              <span class="t-sub">Alerta roja · 881/940 Mbps</span>
+            </div>
+            <svg class="spark" viewBox="0 0 134 30" width="134" height="30" role="img" aria-label="Subida de red en los últimos 60 s; termina en 105 MiB/s" focusable="false">
+              <path class="spark-area" d="M3 26 L3 19.7 L13.5 17.4 L24 15.8 L34.5 14.2 L45 15 L55.5 11.9 L66 13.4 L76.5 10.3 L87 11.1 L97.5 8.7 L108 10.3 L118.5 7.9 L129 8.9 L129 26 Z"/>
+              <path class="spark-line" d="M3 19.7 L13.5 17.4 L24 15.8 L34.5 14.2 L45 15 L55.5 11.9 L66 13.4 L76.5 10.3 L87 11.1 L97.5 8.7 L108 10.3 L118.5 7.9 L129 8.9"/>
+              <circle class="spark-dot" cx="129" cy="8.9" r="2.2"/>
+            </svg>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-disks">
+          <h3 class="group-title" id="g-disks">Discos</h3>
+          <div class="disk-trends">
+            <div class="disk-trend">
+              <div class="disk-top">
+                <span class="t-label"><span class="icon" aria-hidden="true">&#xf02ca;</span><span>Sistema <span class="mount">/</span></span></span>
+                <span class="disk-now"><span class="strong">96</span>/256 GiB</span>
+              </div>
+              <span class="t-sub">160 GiB libres · 38% usados</span>
+              <svg class="spark disk-spark" viewBox="0 0 194 28" width="194" height="28" role="img" aria-label="Uso de Sistema / en los últimos 60 s; termina en 96 de 256 GiB (38 %)" focusable="false">
+                <path class="spark-area" d="M5 25 L5 17.7 L20 17 L35 17.3 L50 16.2 L65 15.5 L80 15.9 L95 14.8 L110 14.4 L125 13.4 L140 12.6 L155 11.9 L170 10.8 L185 9.4 L185 25 Z"/>
+                <path class="spark-line" d="M5 17.7 L20 17 L35 17.3 L50 16.2 L65 15.5 L80 15.9 L95 14.8 L110 14.4 L125 13.4 L140 12.6 L155 11.9 L170 10.8 L185 9.4"/>
+                <circle class="spark-dot" cx="185" cy="9.4" r="2.2"/>
+              </svg>
+              <p class="io">Lectura 18 MiB/s · Escritura 4 MiB/s</p>
+            </div>
+            <div class="disk-trend">
+              <div class="disk-top">
+                <span class="t-label"><span class="icon" aria-hidden="true">&#xf02ca;</span><span>Datos <span class="mount">/datos</span></span></span>
+                <span class="disk-now"><span class="strong">640</span>/1000 GiB</span>
+              </div>
+              <span class="t-sub">360 GiB libres · 64% usados</span>
+              <svg class="spark disk-spark" viewBox="0 0 194 28" width="194" height="28" role="img" aria-label="Uso de Datos /datos en los últimos 60 s; termina en 640 de 1000 GiB (64 %)" focusable="false">
+                <path class="spark-area" d="M5 25 L5 18.4 L20 16.8 L35 15.6 L50 16 L65 14.4 L80 13.2 L95 12 L110 12.8 L125 11.2 L140 10 L155 10.8 L170 8.4 L185 8 L185 25 Z"/>
+                <path class="spark-line" d="M5 18.4 L20 16.8 L35 15.6 L50 16 L65 14.4 L80 13.2 L95 12 L110 12.8 L125 11.2 L140 10 L155 10.8 L170 8.4 L185 8"/>
+                <circle class="spark-dot" cx="185" cy="8" r="2.2"/>
+              </svg>
+              <p class="io">Lectura 72 MiB/s · Escritura 12 MiB/s</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <p class="demo-note">Datos de ejemplo</p>
+  </main>
+
+  <script>
+    (() => {
+      const trigger = document.getElementById('monitor-trigger');
+      const panel = document.getElementById('monitor-panel');
+      if (!trigger || !panel) return;
+
+      const placePanel = () => {
+        if (panel.hidden) return;
+        const margin = 8;
+        const rect = trigger.getBoundingClientRect();
+        const width = panel.offsetWidth;
+        const center = rect.left + rect.width / 2;
+        const maxLeft = Math.max(margin, window.innerWidth - margin - width);
+        const left = Math.min(Math.max(center - width / 2, margin), maxLeft);
+        const arrow = Math.min(Math.max(center - left, 18), Math.max(18, width - 18));
+        panel.style.left = `${Math.round(left)}px`;
+        panel.style.top = `${Math.round(rect.bottom + 8)}px`;
+        panel.style.setProperty('--arrow-left', `${Math.round(arrow)}px`);
+      };
+
+      const setOpen = (open, returnFocus = false) => {
+        panel.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open) placePanel();
+        else if (returnFocus) trigger.focus();
+      };
+
+      trigger.addEventListener('click', () => setOpen(panel.hidden));
+
+      const closeOutside = event => {
+        if (panel.hidden || trigger.contains(event.target) || panel.contains(event.target)) return;
+        setOpen(false);
+      };
+      document.addEventListener('pointerdown', closeOutside);
+      document.addEventListener('click', closeOutside);
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || panel.hidden) return;
+        event.preventDefault();
+        setOpen(false, true);
+      });
+      window.addEventListener('resize', placePanel);
+      placePanel();
+    })();
+  </script>
+</body>
+</html>

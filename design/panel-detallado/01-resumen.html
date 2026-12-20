@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Resumen visual · Monitor de la barra</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --shell: #000000;
+      --surface: #1e1e1e;
+      --ink: #ffffff;
+      --muted: #b8c0c8;
+      --line: rgba(255, 255, 255, 0.12);
+      --line-strong: rgba(255, 255, 255, 0.2);
+      --track: rgba(255, 255, 255, 0.16);
+      --fill: #eef0f2;
+      --amber: #ffb020;
+      --red: #ff6b6b;
+      --focus: #99c1f1;
+      --sans: "Adwaita Sans", "Cantarell", "Ubuntu", "Noto Sans", system-ui, sans-serif;
+      --nerd: "Hack Nerd Font", "Symbols Nerd Font", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #0a1a23;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Escritorio tranquilo de fondo */
+    .desktop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 560px at 76% 18%, rgba(80, 143, 151, 0.5), transparent 68%),
+        radial-gradient(820px 620px at 18% 88%, rgba(32, 93, 111, 0.62), transparent 70%),
+        radial-gradient(640px 440px at 94% 78%, rgba(191, 133, 92, 0.18), transparent 72%),
+        linear-gradient(155deg, #07161e 0%, #0f2934 48%, #091821 100%);
+    }
+    .desktop::before {
+      content: "";
+      position: absolute;
+      inset: 8% -12% auto 38%;
+      height: 62%;
+      border-radius: 50%;
+      background: linear-gradient(150deg, rgba(154, 205, 204, 0.2), rgba(154, 205, 204, 0) 62%);
+      transform: rotate(-21deg);
+      filter: blur(8px);
+    }
+    .desktop::after {
+      content: "";
+      position: absolute;
+      left: -8%;
+      right: -8%;
+      bottom: -22%;
+      height: 50%;
+      border-radius: 50% 50% 0 0 / 42% 42% 0 0;
+      background: linear-gradient(180deg, rgba(14, 45, 58, 0.82), rgba(6, 18, 26, 0.96));
+      box-shadow: 0 -24px 60px rgba(70, 132, 143, 0.12);
+    }
+
+    /* Barra superior de GNOME Shell */
+    .topbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 50;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      background: var(--shell);
+      color: var(--ink);
+      font-size: 13px;
+      user-select: none;
+    }
+    .bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
+    .bar-activities { padding: 0 4px; white-space: nowrap; }
+    .trigger {
+      appearance: none;
+      border: 0;
+      margin: 0;
+      padding: 0 6px;
+      height: 26px;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      transition: background-color 120ms ease;
+    }
+    .trigger::-webkit-scrollbar { display: none; }
+    .trigger:hover { background: rgba(255, 255, 255, 0.1); }
+    .trigger[aria-expanded="true"] { background: rgba(255, 255, 255, 0.16); }
+    .trigger:active { background: rgba(255, 255, 255, 0.22); }
+    .trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .bar-metrics { display: flex; align-items: center; flex: none; font-size: 11px; line-height: 1; }
+    .bgroup { display: flex; align-items: center; }
+    .bicon, .icon {
+      font-family: var(--nerd);
+      font-weight: 400;
+      font-style: normal;
+      line-height: 1;
+    }
+    .bicon { font-size: 11px; min-width: 1.2em; padding-right: 4px; text-align: center; }
+    .blabel { padding-right: 4px; }
+    .bval { display: inline-block; min-width: 3em; font-variant-numeric: tabular-nums; }
+    .bsep { flex: none; padding: 0 6px; color: rgba(255, 255, 255, 0.35); }
+    .num, .bval, .value { font-variant-numeric: tabular-nums; }
+    .alert-amber { color: var(--amber); }
+    .alert-red { color: var(--red); }
+    .bar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; flex: none; }
+    .bar-clock { white-space: nowrap; padding: 0 4px; }
+    .bar-status { display: flex; align-items: center; gap: 9px; padding-right: 2px; }
+    .bar-status svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Menú emergente anclado */
+    .panel {
+      position: fixed;
+      top: 40px;
+      left: 230px;
+      z-index: 40;
+      width: 440px;
+      max-width: calc(100vw - 16px);
+      color: var(--ink);
+    }
+    .panel[hidden] { display: none; }
+    .panel-arrow {
+      position: absolute;
+      top: -7px;
+      left: var(--arrow-left, 50%);
+      width: 16px;
+      height: 8px;
+      transform: translateX(-50%);
+      background: var(--surface);
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      z-index: 2;
+      pointer-events: none;
+    }
+    .panel-surface {
+      position: relative;
+      z-index: 1;
+      max-height: calc(100vh - 78px);
+      max-height: calc(100dvh - 78px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px 18px 14px;
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.35);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+    }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .panel-meta { color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+
+    .group + .group { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 13px; }
+    .group-title {
+      display: flex;
+      align-items: center;
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .icon {
+      display: inline-block;
+      width: 1.2em;
+      margin-right: 6px;
+      color: #eef0f2;
+      font-size: 13px;
+      text-align: center;
+    }
+    .row-head, .subrow, .net-head { display: flex; align-items: baseline; gap: 8px; }
+    .name { display: inline-flex; align-items: center; color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .subrow { margin-top: 8px; }
+    .subrow .name { font-weight: 500; }
+    .state { color: var(--muted); font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+    .value {
+      margin-left: auto;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+    .value-sub { font-size: 15px; }
+    .value-mem { font-size: 16px; font-weight: 500; }
+    .value-mem .strong { font-weight: 600; }
+    .meter {
+      height: 4px;
+      margin-top: 7px;
+      overflow: hidden;
+      background: var(--track);
+      border-radius: 999px;
+    }
+    .meter > span { display: block; height: 100%; background: var(--fill); border-radius: inherit; }
+    .detail { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.4; }
+    .metric-gap { margin-top: 12px; }
+
+    .net-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .net-col:first-child { padding-right: 14px; }
+    .net-col + .net-col { padding-left: 14px; border-left: 1px solid var(--line); }
+    .net-head { flex-wrap: wrap; gap: 2px 8px; }
+    .net-value {
+      margin-top: 6px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .net-value .unit { font-size: 13px; font-weight: 500; color: var(--ink); }
+    .net-value .arrow { font-weight: 500; }
+
+    .disk-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .disk-col:first-child { padding-right: 14px; }
+    .disk-col + .disk-col { padding-left: 14px; border-left: 1px solid var(--line); }
+    .disk-head { display: flex; align-items: baseline; gap: 8px; }
+    .value-disk { font-size: 16px; font-weight: 500; }
+    .value-disk .strong { font-weight: 600; }
+    .mount { color: var(--muted); font-weight: 500; }
+    .io { margin: 3px 0 0; color: #d7dce2; font-size: 11px; line-height: 1.35; }
+
+    .demo-note {
+      position: fixed;
+      right: 16px;
+      bottom: 12px;
+      z-index: 20;
+      margin: 0;
+      color: #e4e9ee;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    @media (max-width: 1060px) { .bar-clock { display: none; } }
+    @media (max-width: 960px) { .bar-right { display: none; } }
+    @media (max-width: 880px) {
+      .bar-activities { display: none; }
+      .bar-left { flex: 1 1 auto; }
+      .topbar { padding: 0 6px; }
+    }
+    @media (max-width: 380px) {
+      .panel-surface { padding: 14px 14px 12px; }
+      .net-grid { display: block; }
+      .net-col:first-child { padding-right: 0; }
+      .net-col + .net-col { margin-top: 12px; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+      .disk-grid { display: block; }
+      .disk-col:first-child { padding-right: 0; }
+      .disk-col + .disk-col { margin-top: 12px; padding: 12px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+      .value { font-size: 19px; }
+      .net-value { font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .trigger { transition: none; }
+    }
+  </style>
+</head>
+<body data-artboard="resumen">
+  <div class="desktop" aria-hidden="true"></div>
+
+  <header class="topbar" aria-label="Barra superior">
+    <div class="bar-left">
+      <span class="bar-activities" aria-hidden="true">Actividades</span>
+      <button id="monitor-trigger" class="trigger" type="button" aria-expanded="true" aria-controls="monitor-panel">
+        <span class="sr-only">Monitor de la barra: CPU 82%, alerta ámbar; temperatura de CPU 55 °C; RAM 33.4 de 61 GiB; VGA 24%; temperatura de VGA 86 °C, alerta roja; VRAM 9.2 de 16 GiB; red: bajada 88 MiB/s, alerta ámbar; subida 105 MiB/s, alerta roja. Mostrar u ocultar el detalle.</span>
+        <span class="bar-metrics" aria-hidden="true">
+          <span class="bgroup"><span class="bicon">&#xf2db;</span><span class="blabel">CPU</span><span class="bval"><span class="num alert-amber">82</span>%</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf2c9;</span><span class="blabel">CPU</span><span class="bval">55°</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf1c0;</span><span class="blabel">RAM</span><span class="bval">33.4/61G</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf26c;</span><span class="blabel">VGA</span><span class="bval">24%</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf2c9;</span><span class="blabel">VGA</span><span class="bval"><span class="num alert-red">86</span>°</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf233;</span><span class="blabel">VRAM</span><span class="bval">9.2/16G</span></span>
+          <span class="bsep">│</span>
+          <span class="bgroup"><span class="bicon">&#xf108;</span><span class="blabel">NET</span><span class="bval">↓ <span class="num alert-amber">88</span>M/s ↑ <span class="num alert-red">105</span>M/s</span></span>
+        </span>
+      </button>
+    </div>
+    <div class="bar-right" aria-hidden="true">
+      <span class="bar-clock">20 dic 14:32</span>
+      <div class="bar-status">
+        <svg viewBox="0 0 16 16" focusable="false"><path d="M1.8 5.9a8.6 8.6 0 0 1 12.4 0M4.2 8.5a5 5 0 0 1 7.6 0M6.7 11a1.8 1.8 0 0 1 2.6 0"/><circle cx="8" cy="13.1" r=".9" fill="currentColor" stroke="none"/></svg>
+        <svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.1h2.3L8 3.3v9.4L4.8 9.9H2.5z"/><path d="M10.4 5.9a3 3 0 0 1 0 4.2M12.2 4.1a5.5 5.5 0 0 1 0 7.8"/></svg>
+        <svg viewBox="0 0 16 16" focusable="false"><rect x="1.4" y="4.4" width="11.6" height="7.2" rx="1.8"/><path d="M14.2 6.4v3.2"/><rect x="2.8" y="5.8" width="8" height="4.4" rx=".8" fill="currentColor" stroke="none"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="monitor-panel" role="region" aria-labelledby="panel-title">
+      <div class="panel-arrow" aria-hidden="true"></div>
+      <div class="panel-surface">
+        <header class="panel-head">
+          <h2 class="panel-title" id="panel-title">Monitor de la barra</h2>
+          <span class="panel-meta">Cada 5 s</span>
+        </header>
+
+        <section class="group" aria-labelledby="g-cpu">
+          <h3 class="group-title" id="g-cpu">Procesador y memoria</h3>
+          <div class="metric">
+            <div class="row-head">
+              <span class="name"><span class="icon" aria-hidden="true">&#xf2db;</span>CPU</span>
+              <span class="state">Alerta ámbar</span>
+              <span class="value"><span class="num alert-amber">82</span>%</span>
+            </div>
+            <div class="meter" aria-hidden="true"><span style="width: 82%"></span></div>
+          </div>
+          <div class="subrow">
+            <span class="name"><span class="icon" aria-hidden="true">&#xf2c9;</span>Temp. CPU</span>
+            <span class="value value-sub">55 °C</span>
+          </div>
+          <div class="metric metric-gap">
+            <div class="row-head">
+              <span class="name"><span class="icon" aria-hidden="true">&#xf1c0;</span>RAM</span>
+              <span class="value value-mem"><span class="strong">33.4</span>/61 GiB</span>
+            </div>
+            <div class="meter" aria-hidden="true"><span style="width: 54.8%"></span></div>
+            <p class="detail">27.6 GiB libres · 55% usados</p>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-gpu">
+          <h3 class="group-title" id="g-gpu">Gráfica y VRAM</h3>
+          <div class="metric">
+            <div class="row-head">
+              <span class="name"><span class="icon" aria-hidden="true">&#xf26c;</span>VGA</span>
+              <span class="value">24%</span>
+            </div>
+            <div class="meter" aria-hidden="true"><span style="width: 24%"></span></div>
+          </div>
+          <div class="subrow">
+            <span class="name"><span class="icon" aria-hidden="true">&#xf2c9;</span>Temp. VGA</span>
+            <span class="state">Alerta roja</span>
+            <span class="value value-sub"><span class="num alert-red">86</span> °C</span>
+          </div>
+          <div class="metric metric-gap">
+            <div class="row-head">
+              <span class="name"><span class="icon" aria-hidden="true">&#xf233;</span>VRAM</span>
+              <span class="value value-mem"><span class="strong">9.2</span>/16 GiB</span>
+            </div>
+            <div class="meter" aria-hidden="true"><span style="width: 57.5%"></span></div>
+            <p class="detail">6.8 GiB libres · 58% usados</p>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-net">
+          <h3 class="group-title" id="g-net"><span class="icon" aria-hidden="true">&#xf108;</span>Red</h3>
+          <div class="net-grid">
+            <div class="net-col">
+              <div class="net-head">
+                <span class="name">Bajada</span>
+                <span class="state">Alerta ámbar</span>
+              </div>
+              <div class="net-value"><span class="arrow">↓</span> <span class="num alert-amber">88</span> <span class="unit">MiB/s</span></div>
+              <div class="meter" aria-hidden="true"><span style="width: 78.5%"></span></div>
+              <p class="detail">738 / 940 Mbps<br>79% del máximo</p>
+            </div>
+            <div class="net-col">
+              <div class="net-head">
+                <span class="name">Subida</span>
+                <span class="state">Alerta roja</span>
+              </div>
+              <div class="net-value"><span class="arrow">↑</span> <span class="num alert-red">105</span> <span class="unit">MiB/s</span></div>
+              <div class="meter" aria-hidden="true"><span style="width: 93.7%"></span></div>
+              <p class="detail">881 / 940 Mbps<br>94% del máximo</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="group" aria-labelledby="g-disks">
+          <h3 class="group-title" id="g-disks"><span class="icon" aria-hidden="true">&#xf02ca;</span>Discos</h3>
+          <div class="disk-grid">
+            <div class="disk-col">
+              <div class="disk-head">
+                <span class="name"><span>Sistema <span class="mount">/</span></span></span>
+                <span class="value value-disk"><span class="strong">96</span>/256 GiB</span>
+              </div>
+              <div class="meter" aria-hidden="true"><span style="width: 37.5%"></span></div>
+              <p class="detail">160 GiB libres · 38% usados</p>
+              <p class="io">Lectura 18 MiB/s · Escritura 4 MiB/s</p>
+            </div>
+            <div class="disk-col">
+              <div class="disk-head">
+                <span class="name"><span>Datos <span class="mount">/datos</span></span></span>
+                <span class="value value-disk"><span class="strong">640</span>/1000 GiB</span>
+              </div>
+              <div class="meter" aria-hidden="true"><span style="width: 64%"></span></div>
+              <p class="detail">360 GiB libres · 64% usados</p>
+              <p class="io">Lectura 72 MiB/s · Escritura 12 MiB/s</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <p class="demo-note">Datos de ejemplo</p>
+  </main>
+
+  <script>
+    (() => {
+      const trigger = document.getElementById('monitor-trigger');
+      const panel = document.getElementById('monitor-panel');
+      if (!trigger || !panel) return;
+
+      const placePanel = () => {
+        if (panel.hidden) return;
+        const margin = 8;
+        const rect = trigger.getBoundingClientRect();
+        const width = panel.offsetWidth;
+        const center = rect.left + rect.width / 2;
+        const maxLeft = Math.max(margin, window.innerWidth - margin - width);
+        const left = Math.min(Math.max(center - width / 2, margin), maxLeft);
+        const arrow = Math.min(Math.max(center - left, 18), Math.max(18, width - 18));
+        panel.style.left = `${Math.round(left)}px`;
+        panel.style.top = `${Math.round(rect.bottom + 8)}px`;
+        panel.style.setProperty('--arrow-left', `${Math.round(arrow)}px`);
+      };
+
+      const setOpen = (open, returnFocus = false) => {
+        panel.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open) placePanel();
+        else if (returnFocus) trigger.focus();
+      };
+
+      trigger.addEventListener('click', () => setOpen(panel.hidden));
+
+      const closeOutside = event => {
+        if (panel.hidden || trigger.contains(event.target) || panel.contains(event.target)) return;
+        setOpen(false);
+      };
+      document.addEventListener('pointerdown', closeOutside);
+      document.addEventListener('click', closeOutside);
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || panel.hidden) return;
+        event.preventDefault();
+        setOpen(false, true);
+      });
+      window.addEventListener('resize', placePanel);
+      placePanel();
+    })();
+  </script>
+</body>
+</html>

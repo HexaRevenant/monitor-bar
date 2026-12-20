@@ -1,0 +1,98 @@
+/** Umbrales y colores de los avisos de la barra.
+ *
+ *  El nivel se decide con la medición disponible antes de redondearla para
+ *  mostrar. Los límites son inclusivos: `amber` desde el primer umbral y `red`
+ *  desde el segundo.
+ */
+
+const USAGE = Object.freeze({amber: 75, red: 90});
+const MEMORY = Object.freeze({amber: 0.80, red: 0.95});
+const CPU_TEMP = Object.freeze({amber: 75, red: 90});
+const GPU_TEMP = Object.freeze({amber: 70, red: 85});
+
+/** Los colores aceptados para las cifras con aviso. */
+export const ALERT_COLORS = Object.freeze({
+    amber: '#ffb020',
+    red: '#ff6b6b',
+});
+
+const VALUE_PREFIX = /^[0-9]+(?:\.[0-9]+)?/;
+const painted = new WeakMap();
+
+function level(value, limits) {
+    if (!Number.isFinite(value) || value < limits.amber)
+        return null;
+
+    return value >= limits.red ? 'red' : 'amber';
+}
+
+/** Uso de CPU o GPU, en porcentaje. */
+export function usageAlert(percent) {
+    return level(percent, USAGE);
+}
+
+/** Memoria usada sobre el total real, no sobre la cifra redondeada. */
+export function memoryAlert(used, total) {
+    if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0)
+        return null;
+
+    return level(used / total, MEMORY);
+}
+
+/** Temperatura de CPU, en grados Celsius. */
+export function cpuTempAlert(celsius) {
+    return level(celsius, CPU_TEMP);
+}
+
+/** Temperatura de GPU, en grados Celsius. */
+export function gpuTempAlert(celsius) {
+    return level(celsius, GPU_TEMP);
+}
+
+function alertLevel(alert) {
+    return typeof alert === 'string' && Object.hasOwn(ALERT_COLORS, alert)
+        ? alert : null;
+}
+
+function alertColor(alert) {
+    const level = alertLevel(alert);
+    return level ? ALERT_COLORS[level] : null;
+}
+
+function escapeMarkup(text) {
+    return String(text)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+}
+
+/** Markup Pango para un valor: solo el prefijo numérico lleva color; el sufijo
+ *  (%, ° o /total) queda heredando el blanco del panel. */
+export function valueMarkup(value, alert) {
+    const text = String(value ?? '');
+    const color = alertColor(alert);
+    if (!color)
+        return escapeMarkup(text);
+
+    const prefix = text.match(VALUE_PREFIX)?.[0] ?? '';
+    if (!prefix)
+        return escapeMarkup(text);
+
+    const suffix = text.slice(prefix.length);
+    return `<span foreground="${color}">${escapeMarkup(prefix)}</span>${escapeMarkup(suffix)}`;
+}
+
+/** Aplica el texto y el aviso a un único St.Label de valor. Un WeakMap guarda
+ *  lo último pintado en cada label: una muestra estable no vuelve a dibujar y
+ *  un label nuevo (tras `_rebuild` o `refresh`) recibe de nuevo el aviso. */
+export function paintValue(label, group) {
+    const text = String(group?.value ?? '');
+    const alert = alertLevel(group?.alert);
+    const state = `${alert ?? ''}\u0000${text}`;
+    if (painted.get(label) === state)
+        return false;
+
+    label.clutter_text.set_markup(valueMarkup(text, alert));
+    painted.set(label, state);
+    return true;
+}

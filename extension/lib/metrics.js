@@ -6,6 +6,8 @@
  *  Se verificaron contra la cobertura de ambas fuentes.
  */
 
+import * as alerts from './alerts.js';
+
 export const ICONS = {
     cpu: '\uf2db',  // nf-fa-microchip
     ram: '\uf1c0',  // nf-fa-database
@@ -167,37 +169,54 @@ export function formatMemory(used, total) {
     return `${(clamped / GIB).toFixed(1)}/${Math.round(total / GIB)}G`;
 }
 
+/** Arma un grupo con la forma de siempre. `alert` solo se agrega cuando hay
+ *  aviso, así los grupos normales conservan exactamente icono, etiqueta y
+ *  valor. */
+function group(icon, label, value, alert = null) {
+    const result = {icon, label, value};
+    if (alert)
+        result.alert = alert;
+    return result;
+}
+
 /** Los grupos de la barra, en el orden pedido: CPU, temperatura de CPU, RAM,
  *  GPU, temperatura de GPU y VRAM.
  *
  *  Cada grupo viaja con icono, texto y valor separados: la extensión dibuja un
  *  label para cada uno y el hueco lo fija el padding del CSS. Así el aire no
- *  depende del espacio de la fuente ni de si el glifo desborda su celda. */
+ *  depende del espacio de la fuente ni de si el glifo desborda su celda. Si hay
+ *  aviso, el grupo agrega `alert` (`amber` o `red`) solo cuando está activo. */
 export function formatGroups(sample) {
     const source = sample ?? {};
     const gpu = source.gpu ?? null;
     const groups = [];
 
     if (Number.isFinite(source.cpu))
-        groups.push({icon: ICONS.cpu, label: 'CPU', value: `${Math.round(source.cpu)}%`});
+        groups.push(group(ICONS.cpu, 'CPU', `${Math.round(source.cpu)}%`,
+            alerts.usageAlert(source.cpu)));
 
     if (Number.isFinite(source.cpuTemp))
-        groups.push({icon: ICONS.temp, label: 'CPU', value: `${source.cpuTemp}°`});
+        groups.push(group(ICONS.temp, 'CPU', `${source.cpuTemp}°`,
+            alerts.cpuTempAlert(source.cpuTemp)));
 
     const memory = source.memory ? formatMemory(source.memory.used, source.memory.total) : null;
     if (memory)
-        groups.push({icon: ICONS.ram, label: 'RAM', value: memory});
+        groups.push(group(ICONS.ram, 'RAM', memory,
+            alerts.memoryAlert(source.memory.used, source.memory.total)));
 
     if (gpu && Number.isFinite(gpu.util))
-        groups.push({icon: ICONS.gpu, label: 'VGA', value: `${Math.round(gpu.util)}%`});
+        groups.push(group(ICONS.gpu, 'VGA', `${Math.round(gpu.util)}%`,
+            alerts.usageAlert(gpu.util)));
 
     if (gpu && Number.isFinite(gpu.temp))
-        groups.push({icon: ICONS.temp, label: 'VGA', value: `${gpu.temp}°`});
+        groups.push(group(ICONS.temp, 'VGA', `${gpu.temp}°`,
+            alerts.gpuTempAlert(gpu.temp)));
 
     const vram = gpu && gpu.vramUsed !== null && gpu.vramTotal
         ? formatMemory(gpu.vramUsed, gpu.vramTotal) : null;
     if (vram)
-        groups.push({icon: ICONS.vram, label: 'VRAM', value: vram});
+        groups.push(group(ICONS.vram, 'VRAM', vram,
+            alerts.memoryAlert(gpu.vramUsed, gpu.vramTotal)));
 
     return groups;
 }

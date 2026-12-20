@@ -27,6 +27,24 @@ todavía está en vuelo, se reusa la última lectura.
 Una placa sin `nvidia-smi` o un sensor ausente no rompen nada: ese segmento
 desaparece de la línea.
 
+## Avisos de color
+
+Al pasar un umbral, **solo la cifra** cambia de color: ámbar `#ffb020` o rojo
+`#ff6b6b`. Iconos, etiquetas, unidades, totales (`/61G`) y separadores siguen en
+blanco. La decisión usa la medición disponible antes del redondeo de
+presentación; en memoria, la fracción usada/total real, no la cifra redondeada.
+
+| Dato | Ámbar | Rojo |
+| --- | --- | --- |
+| Uso de CPU o GPU | ≥ 75 % | ≥ 90 % |
+| RAM o VRAM usada | ≥ 80 % | ≥ 95 % |
+| Temperatura de CPU | ≥ 75 °C | ≥ 90 °C |
+| Temperatura de GPU | ≥ 70 °C | ≥ 85 °C |
+
+Los umbrales son inclusivos y las cifras vuelven al blanco al bajarlos. Colores
+y umbrales viven en `extension/lib/alerts.js`, no en `stylesheet.css`: cambiarlos
+pide cerrar y volver a entrar a la sesión, igual que el resto del JavaScript.
+
 ## Por qué una extensión
 
 La barra superior se dibuja dentro del proceso `gnome-shell`. No hay clave de

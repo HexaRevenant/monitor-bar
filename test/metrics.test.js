@@ -4,6 +4,7 @@
 
 import System from 'system';
 
+import * as alerts from '../extension/lib/alerts.js';
 import * as metrics from '../extension/lib/metrics.js';
 import {readFile, readHwmonCpuTemps} from '../extension/lib/system.js';
 
@@ -147,6 +148,251 @@ equal('sin GPU quedan tres grupos: CPU, temperatura y RAM',
         {icon: ICONS.ram, label: 'RAM', value: '8.0/16G'},
     ]));
 equal('sin ningún dato no hay grupos', JSON.stringify(metrics.formatGroups({})), '[]');
+
+// --- Avisos de color: uso de CPU y GPU -------------------------------------
+const GIB = 1024 ** 3;
+
+function alertGroup(icon, label, value, alert = null) {
+    const group = {icon, label, value};
+    if (alert)
+        group.alert = alert;
+    return group;
+}
+
+const usageSample = {
+    cpu: 82,
+    cpuTemp: 55,
+    memory: {used: 33.4 * GIB, total: 61 * GIB},
+    gpu: {util: 96, temp: 38, vramUsed: 9.2 * GIB, vramTotal: 16 * GIB},
+};
+const temperatureSample = {
+    cpu: 7,
+    cpuTemp: 93,
+    memory: {used: 33.4 * GIB, total: 61 * GIB},
+    gpu: {util: 24, temp: 76, vramUsed: 9.2 * GIB, vramTotal: 16 * GIB},
+};
+const memorySample = {
+    cpu: 7,
+    cpuTemp: 55,
+    memory: {used: 51.2 * GIB, total: 61 * GIB},
+    gpu: {util: 24, temp: 38, vramUsed: 15.6 * GIB, vramTotal: 16 * GIB},
+};
+const memoryGroups = metrics.formatGroups(memorySample);
+
+const ramSample = (used, total = 100) => ({
+    memory: {used: used * GIB, total: total * GIB},
+});
+const vramSample = (used, total = 100) => ({
+    gpu: {vramUsed: used * GIB, vramTotal: total * GIB},
+});
+
+const acceptedExamples = [
+    {
+        name: 'el ejemplo aceptado de uso marca solo 82 % ámbar y 96 % rojo',
+        sample: usageSample,
+        groups: [
+            alertGroup(ICONS.cpu, 'CPU', '82%', 'amber'),
+            alertGroup(ICONS.temp, 'CPU', '55°'),
+            alertGroup(ICONS.ram, 'RAM', '33.4/61G'),
+            alertGroup(ICONS.gpu, 'VGA', '96%', 'red'),
+            alertGroup(ICONS.temp, 'VGA', '38°'),
+            alertGroup(ICONS.vram, 'VRAM', '9.2/16G'),
+        ],
+        lineName: 'la línea plana del ejemplo con avisos conserva el texto exacto',
+        line: '\uf2db CPU 82% \u2502 \uf2c9 CPU 55° \u2502 \uf1c0 RAM 33.4/61G \u2502 \uf26c VGA 96% \u2502 \uf2c9 VGA 38° \u2502 \uf233 VRAM 9.2/16G',
+    },
+    {
+        name: 'el ejemplo aceptado de temperaturas marca CPU 93 roja y VGA 76 ámbar',
+        sample: temperatureSample,
+        groups: [
+            alertGroup(ICONS.cpu, 'CPU', '7%'),
+            alertGroup(ICONS.temp, 'CPU', '93°', 'red'),
+            alertGroup(ICONS.ram, 'RAM', '33.4/61G'),
+            alertGroup(ICONS.gpu, 'VGA', '24%'),
+            alertGroup(ICONS.temp, 'VGA', '76°', 'amber'),
+            alertGroup(ICONS.vram, 'VRAM', '9.2/16G'),
+        ],
+        lineName: 'la línea plana de temperaturas con avisos conserva el texto exacto',
+        line: '\uf2db CPU 7% \u2502 \uf2c9 CPU 93° \u2502 \uf1c0 RAM 33.4/61G \u2502 \uf26c VGA 24% \u2502 \uf2c9 VGA 76° \u2502 \uf233 VRAM 9.2/16G',
+    },
+    {
+        name: 'el ejemplo aceptado de memoria marca RAM 51.2 ámbar y VRAM 15.6 roja',
+        sample: memorySample,
+        groups: [
+            alertGroup(ICONS.cpu, 'CPU', '7%'),
+            alertGroup(ICONS.temp, 'CPU', '55°'),
+            alertGroup(ICONS.ram, 'RAM', '51.2/61G', 'amber'),
+            alertGroup(ICONS.gpu, 'VGA', '24%'),
+            alertGroup(ICONS.temp, 'VGA', '38°'),
+            alertGroup(ICONS.vram, 'VRAM', '15.6/16G', 'red'),
+        ],
+        lineName: 'la línea plana de memoria con avisos conserva el texto exacto',
+        line: '\uf2db CPU 7% \u2502 \uf2c9 CPU 55° \u2502 \uf1c0 RAM 51.2/61G \u2502 \uf26c VGA 24% \u2502 \uf2c9 VGA 38° \u2502 \uf233 VRAM 15.6/16G',
+    },
+];
+
+for (const {name, sample: exampleSample, groups, lineName, line} of acceptedExamples) {
+    equal(name, JSON.stringify(metrics.formatGroups(exampleSample)), JSON.stringify(groups));
+    equal(lineName, metrics.formatLine(exampleSample), line);
+}
+
+equal('un grupo sin aviso conserva solo icono, etiqueta y valor',
+    JSON.stringify(metrics.formatGroups({cpu: 25})[0]),
+    JSON.stringify(alertGroup(ICONS.cpu, 'CPU', '25%')));
+
+const exactCases = [
+    ['CPU 74.6 se ve 75 % y sigue sin aviso', {cpu: 74.6}, alertGroup(ICONS.cpu, 'CPU', '75%')],
+    ['CPU en el límite inclusivo de 75 % pasa a ámbar', {cpu: 75}, alertGroup(ICONS.cpu, 'CPU', '75%', 'amber')],
+    ['CPU 89.6 se ve 90 % pero queda ámbar', {cpu: 89.6}, alertGroup(ICONS.cpu, 'CPU', '90%', 'amber')],
+    ['CPU en el límite inclusivo de 90 % pasa a rojo', {cpu: 90}, alertGroup(ICONS.cpu, 'CPU', '90%', 'red')],
+    ['VGA 74.6 se ve 75 % y sigue sin aviso', {gpu: {util: 74.6}}, alertGroup(ICONS.gpu, 'VGA', '75%')],
+    ['VGA en el límite inclusivo de 75 % pasa a ámbar', {gpu: {util: 75}}, alertGroup(ICONS.gpu, 'VGA', '75%', 'amber')],
+    ['VGA 89.6 se ve 90 % pero queda ámbar', {gpu: {util: 89.6}}, alertGroup(ICONS.gpu, 'VGA', '90%', 'amber')],
+    ['VGA en el límite inclusivo de 90 % pasa a rojo', {gpu: {util: 90}}, alertGroup(ICONS.gpu, 'VGA', '90%', 'red')],
+    ['CPU 74.9 ° sigue sin aviso', {cpuTemp: 74.9}, alertGroup(ICONS.temp, 'CPU', '74.9°')],
+    ['CPU en el límite inclusivo de 75 ° pasa a ámbar', {cpuTemp: 75}, alertGroup(ICONS.temp, 'CPU', '75°', 'amber')],
+    ['CPU 89.9 ° queda ámbar', {cpuTemp: 89.9}, alertGroup(ICONS.temp, 'CPU', '89.9°', 'amber')],
+    ['CPU en el límite inclusivo de 90 ° pasa a rojo', {cpuTemp: 90}, alertGroup(ICONS.temp, 'CPU', '90°', 'red')],
+    ['VGA 69.9 ° sigue sin aviso', {gpu: {temp: 69.9}}, alertGroup(ICONS.temp, 'VGA', '69.9°')],
+    ['VGA en el límite inclusivo de 70 ° pasa a ámbar', {gpu: {temp: 70}}, alertGroup(ICONS.temp, 'VGA', '70°', 'amber')],
+    ['VGA 84.9 ° queda ámbar', {gpu: {temp: 84.9}}, alertGroup(ICONS.temp, 'VGA', '84.9°', 'amber')],
+    ['VGA en el límite inclusivo de 85 ° pasa a rojo', {gpu: {temp: 85}}, alertGroup(ICONS.temp, 'VGA', '85°', 'red')],
+    ['RAM 79.9 de 100 G sigue sin aviso', ramSample(79.9), alertGroup(ICONS.ram, 'RAM', '79.9/100G')],
+    ['RAM en el límite inclusivo de 80 % pasa a ámbar', ramSample(80), alertGroup(ICONS.ram, 'RAM', '80.0/100G', 'amber')],
+    ['RAM 94.9 de 100 G queda ámbar', ramSample(94.9), alertGroup(ICONS.ram, 'RAM', '94.9/100G', 'amber')],
+    ['RAM en el límite inclusivo de 95 % pasa a rojo', ramSample(95), alertGroup(ICONS.ram, 'RAM', '95.0/100G', 'red')],
+    ['VRAM 79.9 de 100 G sigue sin aviso', vramSample(79.9), alertGroup(ICONS.vram, 'VRAM', '79.9/100G')],
+    ['VRAM en el límite inclusivo de 80 % pasa a ámbar', vramSample(80), alertGroup(ICONS.vram, 'VRAM', '80.0/100G', 'amber')],
+    ['VRAM 94.9 de 100 G queda ámbar', vramSample(94.9), alertGroup(ICONS.vram, 'VRAM', '94.9/100G', 'amber')],
+    ['VRAM en el límite inclusivo de 95 % pasa a rojo', vramSample(95), alertGroup(ICONS.vram, 'VRAM', '95.0/100G', 'red')],
+    ['RAM 48.79/61 se ve 48.8/61G y sigue sin aviso', ramSample(48.79, 61), alertGroup(ICONS.ram, 'RAM', '48.8/61G')],
+    ['RAM 48.81/61 se ve 48.8/61G y pasa a ámbar', ramSample(48.81, 61), alertGroup(ICONS.ram, 'RAM', '48.8/61G', 'amber')],
+    ['RAM 94.96/100 se ve 95.0/100G y queda ámbar', ramSample(94.96), alertGroup(ICONS.ram, 'RAM', '95.0/100G', 'amber')],
+    ['RAM 95.04/100 se ve 95.0/100G y pasa a rojo', ramSample(95.04), alertGroup(ICONS.ram, 'RAM', '95.0/100G', 'red')],
+    ['VRAM 12.79/16 se ve 12.8/16G y sigue sin aviso', vramSample(12.79, 16), alertGroup(ICONS.vram, 'VRAM', '12.8/16G')],
+    ['VRAM 12.81/16 se ve 12.8/16G y pasa a ámbar', vramSample(12.81, 16), alertGroup(ICONS.vram, 'VRAM', '12.8/16G', 'amber')],
+];
+
+for (const [name, sampleData, expectedGroup] of exactCases)
+    equal(name, JSON.stringify(metrics.formatGroups(sampleData)), JSON.stringify([expectedGroup]));
+
+const changeChecks = [
+    {name: 'el aviso de CPU entra con el mismo 75 % visible y vuelve a salir', low: {cpu: 74.6}, high: {cpu: 75}, lowAlert: null, highAlert: 'amber', sameText: true},
+    {name: 'CPU baja de rojo a ámbar con el mismo 90 % visible', low: {cpu: 89.6}, high: {cpu: 90}, lowAlert: 'amber', highAlert: 'red', sameText: true},
+    {name: 'el aviso de VGA entra con el mismo 75 % visible y vuelve a salir', low: {gpu: {util: 74.6}}, high: {gpu: {util: 75}}, lowAlert: null, highAlert: 'amber', sameText: true},
+    {name: 'VGA baja de rojo a ámbar con el mismo 90 % visible', low: {gpu: {util: 89.6}}, high: {gpu: {util: 90}}, lowAlert: 'amber', highAlert: 'red', sameText: true},
+    {name: 'CPU quita el aviso al bajar de 75 °', low: {cpuTemp: 74.9}, high: {cpuTemp: 75}, lowAlert: null, highAlert: 'amber', highValue: '75°'},
+    {name: 'VGA quita el aviso al bajar de 70 °', low: {gpu: {temp: 69.9}}, high: {gpu: {temp: 70}}, lowAlert: null, highAlert: 'amber', highValue: '70°'},
+    {name: 'RAM quita el aviso al bajar de 80 %', low: ramSample(79.9), high: ramSample(80), lowAlert: null, highAlert: 'amber', highValue: '80.0/100G'},
+    {name: 'VRAM quita el aviso al bajar de 80 %', low: vramSample(79.9), high: vramSample(80), lowAlert: null, highAlert: 'amber', highValue: '80.0/100G'},
+    {name: 'el aviso de RAM cambia con el mismo texto redondeado', low: ramSample(48.79, 61), high: ramSample(48.81, 61), lowAlert: null, highAlert: 'amber', sameText: true},
+    {name: 'RAM cruza el 95 % con el mismo texto redondeado', low: ramSample(94.96), high: ramSample(95.04), lowAlert: 'amber', highAlert: 'red', sameText: true},
+    {name: 'VRAM cruza el 80 % con el mismo texto redondeado', low: vramSample(12.79, 16), high: vramSample(12.81, 16), lowAlert: null, highAlert: 'amber', sameText: true},
+];
+
+for (const {name, low, high, lowAlert, highAlert, sameText = false, highValue} of changeChecks) {
+    const lowGroup = metrics.formatGroups(low)[0];
+    const highGroup = metrics.formatGroups(high)[0];
+    const lowState = lowAlert ? lowGroup.alert === lowAlert : !Object.hasOwn(lowGroup, 'alert');
+    const highState = highAlert ? highGroup.alert === highAlert : !Object.hasOwn(highGroup, 'alert');
+    const valueState = sameText ? lowGroup.value === highGroup.value : highGroup.value === highValue;
+    check(name, lowState && highState && valueState);
+}
+
+equal('memoria con total cero no crea grupo ni aviso',
+    JSON.stringify(metrics.formatGroups({memory: {used: 10 * GIB, total: 0}})), '[]');
+equal('VRAM con total ausente no crea grupo ni aviso',
+    JSON.stringify(metrics.formatGroups({gpu: {vramUsed: 15.6 * GIB, vramTotal: null}})), '[]');
+
+// --- Pintado del valor: solo el prefijo numérico ----------------------------
+const markupCases = [
+    ['el aviso ámbar pinta solo el número de 82 %', '82%', 'amber', '<span foreground="#ffb020">82</span>%'],
+    ['el aviso rojo pinta solo el número de 96 %', '96%', 'red', '<span foreground="#ff6b6b">96</span>%'],
+    ['el porcentaje con decimal pinta el número y deja la unidad blanca', '51.2/61G', 'amber', '<span foreground="#ffb020">51.2</span>/61G'],
+    ['la memoria roja pinta el decimal y deja el total blanco', '15.6/16G', 'red', '<span foreground="#ff6b6b">15.6</span>/16G'],
+    ['la temperatura roja pinta el número y deja el grado blanco', '93°', 'red', '<span foreground="#ff6b6b">93</span>°'],
+    ['la temperatura ámbar pinta el número y deja el grado blanco', '76°', 'amber', '<span foreground="#ffb020">76</span>°'],
+    ['sin aviso el valor queda plano', '82%', null, '82%'],
+    ['un nivel desconocido no agrega color ni markup', '82%', 'verde', '82%'],
+    ['el texto peligroso se escapa fuera del prefijo numérico', '7<&%/61G', 'amber', '<span foreground="#ffb020">7</span>&lt;&amp;%/61G'],
+    ['un valor sin prefijo numérico se escapa completo', '<&', 'red', '&lt;&amp;'],
+];
+
+for (const [name, value, alert, expected] of markupCases)
+    equal(name, alerts.valueMarkup(value, alert), expected);
+
+function fakeValueLabel() {
+    const calls = [];
+    return {
+        text: '',
+        calls,
+        clutter_text: {
+            set_markup(markup) {
+                calls.push(markup);
+            },
+        },
+    };
+}
+
+const cpuNormal75 = metrics.formatGroups({cpu: 74.6})[0];
+const cpuAmber75 = metrics.formatGroups({cpu: 75})[0];
+const cpuAmber90 = metrics.formatGroups({cpu: 89.9})[0];
+const cpuRed90 = metrics.formatGroups({cpu: 90.1})[0];
+
+const painted = fakeValueLabel();
+const paintSteps = [
+    ['pintar un valor nuevo aplica el markup del aviso', cpuAmber75, true],
+    ['una muestra estable no vuelve a pintar el mismo valor', {...cpuAmber75}, false,
+        'la muestra estable no agrega llamadas de dibujo', 1],
+    ['el aviso se quita con el mismo 75 % visible', cpuNormal75, true],
+    ['un valor plano estable tampoco se repinta', cpuNormal75, false,
+        'quitar el aviso no agrega llamadas de más', 2],
+    ['el aviso vuelve a entrar con el mismo 75 % visible', cpuAmber75, true],
+];
+
+for (const [name, group, expected, callsName, calls] of paintSteps) {
+    check(name, alerts.paintValue(painted, group) === expected);
+    if (callsName)
+        equal(callsName, painted.calls.length, calls);
+}
+
+equal('el label nuevo recibe solo la cifra ámbar',
+    painted.calls[0], '<span foreground="#ffb020">75</span>%');
+equal('al quitar el aviso el label vuelve al texto plano', painted.calls[1], '75%');
+equal('al reaparecer el aviso se recupera el color ámbar',
+    painted.calls[2], '<span foreground="#ffb020">75</span>%');
+
+const downgraded = fakeValueLabel();
+alerts.paintValue(downgraded, cpuRed90);
+check('rojo baja a ámbar con el mismo 90 % visible',
+    alerts.paintValue(downgraded, cpuAmber90) === true);
+equal('la bajada de color reemplaza el rojo por ámbar',
+    downgraded.calls[1], '<span foreground="#ffb020">90</span>%');
+check('de ámbar sube de nuevo a rojo con el mismo 90 % visible',
+    alerts.paintValue(downgraded, cpuRed90) === true);
+equal('la subida de color reemplaza el ámbar por rojo',
+    downgraded.calls[2], '<span foreground="#ff6b6b">90</span>%');
+
+const memoryLabel = fakeValueLabel();
+alerts.paintValue(memoryLabel, memoryGroups[2]);
+equal('al pintar RAM el total queda fuera del color',
+    memoryLabel.calls[0], '<span foreground="#ffb020">51.2</span>/61G');
+alerts.paintValue(memoryLabel, memoryGroups[5]);
+equal('al pintar VRAM el total queda fuera del color',
+    memoryLabel.calls[1], '<span foreground="#ff6b6b">15.6</span>/16G');
+
+const beforeRefresh = fakeValueLabel();
+alerts.paintValue(beforeRefresh, cpuAmber75);
+const afterRefresh = fakeValueLabel();
+check('un label nuevo tras refresh vuelve a pintar el aviso',
+    alerts.paintValue(afterRefresh, cpuAmber75) === true);
+equal('el label reconstruido conserva la cifra ámbar',
+    afterRefresh.calls[0], '<span foreground="#ffb020">75</span>%');
+const rebuiltPlain = fakeValueLabel();
+check('un label reconstruido sin aviso se pinta en texto plano',
+    alerts.paintValue(rebuiltPlain, cpuNormal75) === true);
+equal('el label reconstruido sin aviso no conserva color',
+    rebuiltPlain.calls[0], '75%');
 
 equal('la línea de texto separa los grupos con │',
     metrics.formatLine(sample),

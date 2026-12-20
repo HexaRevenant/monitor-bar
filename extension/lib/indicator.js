@@ -2,11 +2,12 @@
  *
  *  Cada grupo es un St.BoxLayout con tres labels: el icono va en «Symbols Nerd
  *  Font» (sus glifos PUA caben dentro de su avance), el texto nombra el dato y
- *  el valor usa la fuente del panel. El aire entre ellos es el `padding-right`
- *  de `.monitor-bar-icon` y `.monitor-bar-label` en stylesheet.css, así no
- *  depende del espacio de la fuente ni de que un glifo se desborde hacia el
- *  número. Entre grupos va un separador tenue con su propio padding, también
- *  en el CSS.
+ *  el valor usa la fuente del panel; si hay aviso, solo el prefijo numérico del
+ *  valor se pinta con el color del aviso en el mismo label. El aire entre
+ *  ellos es el `padding-right` de `.monitor-bar-icon` y `.monitor-bar-label`
+ *  en stylesheet.css, así no depende del espacio de la fuente ni de que un
+ *  glifo se desborde hacia el número. Entre grupos va un separador tenue con
+ *  su propio padding, también en el CSS.
  */
 
 import Clutter from 'gi://Clutter';
@@ -16,6 +17,7 @@ import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 import {SEPARATOR} from './metrics.js';
+import {paintValue} from './alerts.js';
 
 const GROUP_CLASS = 'monitor-bar-group';
 const ICON_CLASS = 'monitor-bar-icon';
@@ -78,8 +80,8 @@ class MonitorIndicator extends PanelMenu.Button {
                 icon.text = group.icon;
             if (label && label.text !== group.label)
                 label.text = group.label;
-            if (value && value.text !== group.value)
-                value.text = group.value;
+            if (value)
+                paintValue(value, group);
         });
     }
 
@@ -130,6 +132,7 @@ class MonitorIndicator extends PanelMenu.Button {
             this._icons.push(icon);
             this._labels.push(label);
             this._values.push(value);
+            paintValue(value, list[index]);
         }
     }
 

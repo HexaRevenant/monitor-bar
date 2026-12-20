@@ -80,8 +80,12 @@ check('stylesheet.css separa icono y texto con padding del icono',
     /\.monitor-bar-icon[^}]*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
 check('stylesheet.css separa texto y valor con padding del texto',
     /\.monitor-bar-label[^}]*\{[^}]*padding-right:\s*[1-9]\d*px/s.test(css));
-check('stylesheet.css dibuja los iconos con Symbols Nerd Font',
-    /\.monitor-bar-icon\s*\{[^}]*font-family:\s*"?Symbols Nerd Font"?/s.test(css));
+check('stylesheet.css prefiere Hack Nerd Font con Symbols Nerd Font de respaldo',
+    /\.monitor-bar-icon\s*\{[^}]*font-family:\s*"Hack Nerd Font,\s*Symbols Nerd Font"\s*;/s.test(css));
+
+const iconWidth = css.match(/\.monitor-bar-icon\s*\{[^}]*min-width:\s*([\d.]+)em/s);
+check('el icono de dos celdas de Hack no se superpone al texto de NET',
+    Number(iconWidth?.[1]) >= 1.2);
 
 // La columna de valor tiene ancho fijo por CSS: así cambiar 9% por 12% no
 // mueve los separadores ni el resto de la barra, y se recarga en vivo.

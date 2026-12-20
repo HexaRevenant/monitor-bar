@@ -7,6 +7,7 @@
  */
 
 import * as metrics from './metrics.js';
+import {resolveIcons} from './icons.js';
 import {formatNetGroup} from './network.js';
 import {normalizePreferences} from './preferences.js';
 
@@ -49,15 +50,19 @@ export function selectRates(rates, visible = {}) {
 }
 
 /** Los grupos de la barra: los del equipo en su orden habitual y, al final,
- *  NET con las direcciones visibles y los máximos configurados. */
+ *  NET con las direcciones visibles, los máximos configurados y el icono
+ *  elegido (vacío en NET significa sin icono). */
 export function formatPanelGroups(sample, rates, preferences = null) {
     const config = normalizePreferences(preferences);
-    const groups = metrics.formatGroups(selectSample(sample, config.visible));
+    const icons = resolveIcons(config.icons);
+    const groups = metrics.formatGroups(selectSample(sample, config.visible), icons);
     const netGroup = formatNetGroup(selectRates(rates, config.visible), {
         maxDownMbps: config.maxDownMbps,
         maxUpMbps: config.maxUpMbps,
     });
 
+    if (netGroup && icons.net)
+        netGroup.icon = icons.net;
     if (netGroup)
         groups.push(netGroup);
     return groups;

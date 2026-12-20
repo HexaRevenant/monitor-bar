@@ -1,19 +1,46 @@
-//! Preferencias de la extensión: máximos de red y visibilidad de cada grupo.
+//! Preferencias de la extensión: máximos de red, visibilidad e iconos.
 //!
 //! Se abren desde la aplicación Extensiones o con
 //! `gnome-extensions prefs monitor-bar@hexarevenant.github.io`.
 
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import {ICON_OPTIONS} from './lib/icons.js';
 import {
     MAX_MAX_MBPS,
     MIN_MAX_MBPS,
     NET_LIMIT_OPTIONS,
     VISIBILITY_OPTIONS,
 } from './lib/preferences.js';
+
+function iconItemFactory() {
+    const factory = new Gtk.SignalListItemFactory();
+    factory.connect('setup', (_factory, listItem) => {
+        const box = new Gtk.Box({orientation: Gtk.Orientation.HORIZONTAL, spacing: 8});
+        const glyph = new Gtk.Label({width_chars: 2});
+        const attributes = Pango.AttrList.new();
+        attributes.insert(Pango.attr_family_new('Hack Nerd Font, Symbols Nerd Font'));
+        attributes.insert(Pango.attr_scale_new(1.2));
+        glyph.set_attributes(attributes);
+        box.append(glyph);
+        box.append(new Gtk.Label({xalign: 0}));
+        listItem.set_child(box);
+    });
+    factory.connect('bind', (_factory, listItem) => {
+        const text = listItem.get_item().get_string();
+        const space = text.indexOf(' ');
+        const box = listItem.get_child();
+        const glyph = box.get_first_child();
+        glyph.set_text(text.slice(0, space));
+        glyph.get_next_sibling().set_text(text.slice(space + 1));
+    });
+    return factory;
+}
 
 export default class MonitorBarPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -47,5 +74,29 @@ export default class MonitorBarPreferences extends ExtensionPreferences {
         }
         page.add(visibility);
         window.add(page);
+
+        const iconPage = new Adw.PreferencesPage({
+            name: 'icons', title: 'Iconos',
+            icon_name: 'applications-graphics-symbolic',
+        });
+        const iconGroup = new Adw.PreferencesGroup({
+            title: 'Iconos de la barra',
+            description: 'Elige un icono de Hack Nerd Font para cada indicador.',
+        });
+        const iconFactory = iconItemFactory();
+        for (const option of ICON_OPTIONS) {
+            if (settings.settings_schema &&
+                !settings.settings_schema.has_key(option.setting))
+                continue;
+
+            const row = new Adw.ComboRow({title: option.title});
+            row.factory = iconFactory;
+            row.model = Gtk.StringList.new(option.choices.map(choice =>
+                `${choice.glyph} ${choice.label}`));
+            settings.bind(option.setting, row, 'selected', Gio.SettingsBindFlags.DEFAULT);
+            iconGroup.add(row);
+        }
+        iconPage.add(iconGroup);
+        window.add(iconPage);
     }
 }

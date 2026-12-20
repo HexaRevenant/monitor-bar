@@ -8,9 +8,9 @@ Preferencias, en una sola línea:
  CPU 7% │  CPU 57° │  RAM 32.9/61G │  VGA 19% │  VGA 38° │  VRAM 2.7/16G │ NET ↓ 8.4M/s ↑ 488K/s
 ```
 
-Los iconos son de Nerd Fonts y se dibujan con **Symbols Nerd Font**; el texto
-(`CPU`, `RAM`, `VGA`, `VRAM`), el prefijo `NET` y los valores usan la fuente del
-panel. La red va al final en un solo grupo sin icono; la app y
+Los iconos son de Nerd Fonts y usan **Hack Nerd Font** con **Symbols Nerd Font**
+de respaldo; el texto (`CPU`, `RAM`, `VGA`, `VRAM`), el prefijo `NET` y los
+valores usan la fuente del panel. La red va al final sin icono por defecto; la app y
 `tools/live.js --once` conservan la misma línea de texto plano sin NET ni
 markup.
 
@@ -74,6 +74,11 @@ En **Barra** hay dos grupos:
   Si desactivas los ocho indicadores, la barra queda libre. Puedes volver a
   activarlos en esta misma ventana.
 
+En **Iconos** hay un selector por indicador (CPU, Temperatura de CPU, RAM, VGA,
+Temperatura de VGA, VRAM y NET) con el icono actual (NET sin icono) y dos
+alternativas. La fila y el menú muestran glifo y nombre en español; se guardan
+por separado en GSettings y se aplican sin reiniciar.
+
 GNOME guarda los cambios en GSettings y los aplica sin reiniciar la sesión.
 El esquema `org.gnome.shell.extensions.monitor-bar` está en `extension/schemas/`.
 
@@ -84,7 +89,8 @@ enlace. Si tienes una copia enlazada y actualizaste el XML, ejecuta:
 glib-compile-schemas --strict extension/schemas
 ```
 
-Sin la caché compilada, el panel usa los valores predeterminados. El paquete
+Sin la caché compilada, el panel usa los valores predeterminados y las filas de
+iconos ausentes en una caché anterior se omiten sin fallar. El paquete
 para extensions.gnome.org incluye el XML, no la caché local. Los cambios de
 JavaScript requieren cerrar y volver a iniciar sesión.
 
@@ -173,8 +179,13 @@ lectura en vez de encolar otra.
 
 Los glifos están verificados contra `HackNerdFont-Regular.ttf` y
 `SymbolsNerdFont-Regular.ttf` (cobertura de codepoint). La barra usa
-`Symbols Nerd Font` solo para los iconos; los valores heredan la fuente del
-panel.
+**Hack Nerd Font** solo en la clase del icono, con **Symbols Nerd Font** de
+respaldo; el texto y los valores heredan la fuente del panel.
+
+Cada indicador ofrece tres elecciones: la actual (NET sin icono), la alternativa 1
+(CPU `U+F0EE0`, RAM `U+F061A`, VGA `U+F08AE`, VRAM `U+F035B`, NET `U+F108`,
+termómetros `U+F050F`) y la alternativa 2 (CPU `U+F4BC`, RAM `U+E266`, VGA
+`U+F4A9`, VRAM `U+F0A0`, NET `U+F1EB`, termómetros `U+F2C7`).
 
 | Segmento | Codepoint | Nerd Font |
 | --- | --- | --- |
@@ -190,8 +201,8 @@ panel.
 icono de base de datos. Cada indicador es un `St.BoxLayout` con un label para el
 icono, otro para el texto (`CPU`, `RAM`, `VGA`, `VRAM`) y otro para el valor:
 el hueco lo fija el `padding-right` del icono y del texto en el CSS, así que no
-depende de contar espacios ni de que un glifo desborde su celda. El grupo NET no
-lleva icono: no crea el label vacío ni su padding y usa las flechas `↓` y `↑`
+depende de contar espacios ni de que un glifo desborde su celda. Cuando NET está configurado sin
+icono, no se crea el label vacío ni su padding y usa las flechas `↓` y `↑`
 en el mismo label de valor, con cada cifra coloreada por separado. St 51 no
 aplica `spacing` como propiedad CSS a un `St.BoxLayout`; por eso ese aire va
 como padding.
@@ -209,12 +220,16 @@ al guardarlo, así que el cambio aparece en la barra al instante:
     padding-right: 4px;  /* huecos icono↔texto↔valor */
 }
 
+.monitor-bar-icon {
+    min-width: 1.2em;    /* dos celdas de Hack, sin invadir la etiqueta */
+}
+
 .monitor-bar-separator {
     padding: 0 10px;     /* cada lado suma: 10px son ~24px entre grupos */
 }
 
 .monitor-bar-value {
-    min-width: 3.75em;   /* 100 % y 100 °: columna de ancho fijo */
+    min-width: 3em;      /* 100% y 100°: columna de ancho fijo */
 }
 ```
 
@@ -226,11 +241,11 @@ entero a dos (9.9 → 10.0 G). Fijarlos por tipo exigiría una clase asignada
 desde JavaScript y reiniciar sesión, lo que rompería la recarga en vivo. Todo
 el aspecto vive en el CSS y se recarga en vivo, sin cerrar sesión.
 
-Cada indicador es un `St.BoxLayout` con un label para el icono (`Symbols Nerd
-Font`), otro para el texto y otro para el valor (la fuente del panel); NET omite
-el icono y dibuja sus dos direcciones en un solo valor. Entre grupos va el
-separador tenue. El hueco no depende de contar espacios en una cadena ni del
-ancho del glifo.
+Cada indicador es un `St.BoxLayout` con un label para el icono (`Hack Nerd
+Font`, con `Symbols Nerd Font` de respaldo), otro para el texto y otro para el
+valor (la fuente del panel); NET omite el icono si se elige «Sin icono». Entre
+grupos va el separador tenue. El hueco no depende de contar espacios en una
+cadena ni del ancho del glifo.
 
 Lo que **no** se recarga es el JavaScript. Desde GNOME 45 el shell importa los
 módulos de una extensión una sola vez por sesión (`// Extensions can only be
@@ -257,6 +272,7 @@ reemplazo: dicen cuánto ocupa cada grupo y cada separador, sin abrir nada.
 gjs -m test/metrics.test.js
 gjs -m test/network.test.js     # grupo NET, umbrales por dirección y markup
 gjs -m test/preferences.test.js # esquema, persistencia, límites y visibilidad
+gjs -m test/icons.test.js       # selector de iconos, esquema y persistencia
 gjs -m test/stylesheet.test.js  # sintaxis del CSS y clases que usa la barra
 ./test/vivo.sh                  # la recarga en caliente, medida en un shell real
 ./test/carga.sh                 # la extensión carga sin errores en un shell headless

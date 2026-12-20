@@ -1,10 +1,11 @@
 /** El botón de la barra: un grupo por indicador, con icono y valor separados.
  *
- *  Cada grupo es un St.BoxLayout: el icono va en «Symbols Nerd Font» (sus
- *  glifos PUA caben dentro de su avance), el texto nombra el dato y el valor usa
+ *  Cada grupo es un St.BoxLayout: el icono prefiere «Hack Nerd Font» con
+ *  «Symbols Nerd Font» de respaldo, el texto nombra el dato y el valor usa
  *  la fuente del panel; si hay aviso, solo el prefijo numérico del valor se
- *  pinta con el color del aviso en el mismo label. El grupo final NET no lleva
- *  icono ni su padding: dibuja sus dos direcciones en un solo label de valor.
+ *  pinta con el color del aviso en el mismo label. El grupo final NET puede
+ *  no llevar icono; sin él sus dos direcciones se dibujan en un solo label de
+ *  valor.
  *  El aire entre ellos es el `padding-right` de `.monitor-bar-icon` y
  *  `.monitor-bar-label` en stylesheet.css, así no depende del espacio de la
  *  fuente ni de que un glifo se desborde hacia el número. Entre grupos va un

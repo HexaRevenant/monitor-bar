@@ -2,8 +2,16 @@
  *
  *  La ruta y las claves coinciden con extension/schemas. Si la caché compilada
  *  no existe (un checkout limpio), la extensión lee `null` y este módulo
- *  devuelve los valores por defecto sin tumbar el panel.
+ *  devuelve los valores por defecto sin tumbar el panel. Las claves de icono
+ *  también se consultan con `settings_schema.has_key` para tolerar una caché
+ *  anterior a su incorporación.
  */
+
+import {
+    DEFAULT_ICON_CHOICE,
+    ICON_OPTIONS,
+    sanitizeIconChoice,
+} from './icons.js';
 
 export const SCHEMA_ID = 'org.gnome.shell.extensions.monitor-bar';
 export const SCHEMA_PATH = '/org/gnome/shell/extensions/monitor-bar/';
@@ -34,10 +42,15 @@ const defaultVisible = {};
 for (const option of VISIBILITY_OPTIONS)
     defaultVisible[option.key] = true;
 
+const defaultIcons = {};
+for (const option of ICON_OPTIONS)
+    defaultIcons[option.key] = DEFAULT_ICON_CHOICE;
+
 export const DEFAULT_PREFERENCES = Object.freeze({
     maxDownMbps: DEFAULT_MAX_MBPS,
     maxUpMbps: DEFAULT_MAX_MBPS,
     visible: Object.freeze(defaultVisible),
+    icons: Object.freeze(defaultIcons),
 });
 
 /** Convierte el valor de un máximo de red en un entero positivo y acotado. */
@@ -53,16 +66,21 @@ export function sanitizeMaxMbps(value) {
 export function normalizePreferences(preferences = null) {
     const source = preferences ?? {};
     const sourceVisible = source.visible ?? {};
+    const sourceIcons = source.icons ?? {};
     const visible = {};
+    const icons = {};
 
     for (const option of VISIBILITY_OPTIONS)
         visible[option.key] = sourceVisible[option.key] === undefined
             ? true : Boolean(sourceVisible[option.key]);
+    for (const option of ICON_OPTIONS)
+        icons[option.key] = sanitizeIconChoice(sourceIcons[option.key]);
 
     return {
         maxDownMbps: sanitizeMaxMbps(source.maxDownMbps),
         maxUpMbps: sanitizeMaxMbps(source.maxUpMbps),
         visible,
+        icons,
     };
 }
 
@@ -91,9 +109,24 @@ export function readPreferences(settings = null) {
     for (const option of VISIBILITY_OPTIONS)
         visible[option.key] = readBoolean(option.setting);
 
+    const readIcon = key => {
+        try {
+            const schema = settings.settings_schema;
+            if (schema && typeof schema.has_key === 'function' && !schema.has_key(key))
+                return DEFAULT_ICON_CHOICE;
+            return settings.get_uint(key);
+        } catch {
+            return DEFAULT_ICON_CHOICE;
+        }
+    };
+    const icons = {};
+    for (const option of ICON_OPTIONS)
+        icons[option.key] = readIcon(option.setting);
+
     return normalizePreferences({
         maxDownMbps: readInt('download-mbps'),
         maxUpMbps: readInt('upload-mbps'),
         visible,
+        icons,
     });
 }

@@ -24,7 +24,10 @@
 }
 
 .monitor-bar-icon {
-    font-family: "Symbols Nerd Font";
+    /* St necesita una sola cadena para la lista de familias de Pango. */
+    font-family: "Hack Nerd Font, Symbols Nerd Font";
+    /* Un glifo como el monitor de NET puede ocupar dos celdas de Hack. */
+    min-width: 1.2em;
 }
 
 .monitor-bar-value,
@@ -37,7 +40,7 @@
  * Los valores de memoria ya son más anchos que esta columna. En em para que
  * acompañe si se cambia el font-size del label. Todo esto se recarga en vivo. */
 .monitor-bar-value {
-    min-width: 3.75em;
+    min-width: 3em;
 }
 
 .monitor-bar-separator {

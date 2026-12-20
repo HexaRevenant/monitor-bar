@@ -5,10 +5,10 @@
  *  desde el segundo.
  */
 
-const USAGE = Object.freeze({amber: 75, red: 90});
-const MEMORY = Object.freeze({amber: 0.80, red: 0.95});
-const CPU_TEMP = Object.freeze({amber: 75, red: 90});
-const GPU_TEMP = Object.freeze({amber: 70, red: 85});
+export const USAGE = Object.freeze({amber: 75, red: 90});
+export const MEMORY = Object.freeze({amber: 0.80, red: 0.95});
+export const CPU_TEMP = Object.freeze({amber: 75, red: 90});
+export const GPU_TEMP = Object.freeze({amber: 70, red: 85});
 
 /** Los colores aceptados para las cifras con aviso. */
 export const ALERT_COLORS = Object.freeze({
@@ -104,6 +104,9 @@ export function paintValue(label, group) {
     if (painted.get(label) === markup)
         return false;
 
+    // En GNOME 51 un cambio de color con el menú abierto puede dejar el
+    // dibujo anterior en caché, aunque el marcado de Pango ya sea correcto.
+    label.clutter_text.set_use_markup?.(false);
     label.clutter_text.set_markup(markup);
     painted.set(label, markup);
     return true;
